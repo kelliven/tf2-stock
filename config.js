@@ -1,2 +1,5 @@
-window.STOCK_DATA_URL = 'https://raw.githubusercontent.com/kelliven/tf2-stock/' +
-  (/[?&]src=test(&|$)/.test(location.search) ? 'data-test' : 'data') + '/';
+// ?src=test → data-test (CTF 테스트), ?src=mettugi → data-mettugi (메뚜기 테섭), 없으면 data (완장 서버)
+window.STOCK_DATA_URL = (function () {
+  var m = /[?&]src=(test|mettugi)(&|$)/.exec(location.search);
+  return 'https://raw.githubusercontent.com/kelliven/tf2-stock/' + (m ? 'data-' + m[1] : 'data') + '/';
+})();
