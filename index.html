@@ -40,6 +40,14 @@
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   td { padding: 3px 4px; border-bottom: 1px solid #2e2621; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
   td.r { text-align: right; }
+  .row section.wide { flex: 2; }
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; }
+  .filters button, .pager button { background: #2e2621; color: #ece3d3; border: 1px solid #4a3d34; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+  .filters button.on { background: #cf6a32; border-color: #cf6a32; color: #fff; }
+  .filters input { background: #1b1714; color: #ece3d3; border: 1px solid #4a3d34; padding: 2px 6px; font-size: 12px; width: 120px; }
+  .pager { display: flex; gap: 4px; align-items: center; justify-content: center; margin-top: 6px; font-size: 12px; color: #a8998a; }
+  .pager button:disabled { opacity: .35; cursor: default; }
+  h2 small { font-weight: normal; color: #a8998a; font-size: 12px; margin-left: 6px; }
   .up { color: #e5484d; }
   .down { color: #3b82f6; }
   body.motd header { padding: 6px 12px; }
@@ -65,8 +73,15 @@
     <div id="ohlc"></div>
     <div id="chart"></div>
     <div class="row">
-      <section><h2>최근 체결</h2><table id="trades"></table></section>
-      <section><h2>수익률 순위</h2><table id="leaders"></table></section>
+      <section class="wide"><h2>거래 기록<small id="tcount"></small></h2>
+        <div class="filters">
+          <button data-scope="all" class="on">전체 종목</button><button data-scope="sym" id="symbtn">이 종목</button>
+          <input id="tq" placeholder="이름 검색">
+        </div>
+        <table id="trades"></table>
+        <div class="pager" id="tpager"></div>
+      </section>
+      <section><h2>수익률 순위</h2><table id="leaders"></table><div class="pager" id="lpager"></div></section>
     </div>
   </main>
 </div>
@@ -105,15 +120,17 @@
   function signed(v, d) { return (v >= 0 ? '+' : '') + num(v, d); }
   function status(text) { $('status').innerHTML = esc(text); }
 
-  function get(url, cb) {
+  function get(url, cb, fail) {
     var x = new XMLHttpRequest();
     x.open('GET', url, true);
     x.onreadystatechange = function () {
       if (x.readyState !== 4) { return; }
       if (x.status === 200) {
         var data;
-        try { data = JSON.parse(x.responseText); } catch (e) { status('응답 해석 실패'); return; }
+        try { data = JSON.parse(x.responseText); } catch (e) { if (fail) { fail(); } else { status('응답 해석 실패'); } return; }
         cb(data);
+      } else if (fail) {
+        fail();
       } else {
         status('서버 응답 ' + x.status);
       }
@@ -293,28 +310,148 @@
     showOhlc(state.candles.length - 1);
   };
 
-  /* ---------- 체결 / 순위 ---------- */
-  function loadTrades() {
-    if (!state.symbol) { return; }
-    if (DATA) {
-      var all = state.summary ? state.summary.trades : [], mine = [];
-      for (var j = 0; j < all.length && mine.length < 15; j++) {
-        if (all[j].symbol === state.symbol) { mine.push(all[j]); }
-      }
-      showTrades({ trades: mine });
-      return;
+  /* ---------- 거래 기록 / 순위 ---------- */
+  /*
+   * 플러그인(0.2.3~)이 올리는 trades_<N>.json 은 전체 거래를 오래된 것부터 tradeChunk(500)건씩 나눈 것이다.
+   * 필터가 없으면 보고 있는 페이지에 필요한 파일만 받고, 종목·이름으로 거를 때는 파일을 다 받는다.
+   * 파일이 없는 데이터(옛 업로더, 로컬 서버)는 summary 의 최근 체결만 같은 화면으로 보여 준다.
+   */
+  var PAGE = 20, LPAGE = 10;
+  var T = { scope: 'all', q: '', page: 0, total: 0, size: 0, chunks: {}, waiting: {}, recent: [], seq: 0 };
+  var L = { page: 0, list: [] };
+
+  function tradeRow(a) { return { ts: a[0], symbol: a[1], side: a[2], qty: a[3], price: a[4] / 100, total: a[5], name: a[6] }; }
+
+  /* 파일 k 를 받아 둔다. 마지막 파일은 거래가 늘면 다시 받는다 */
+  function needChunk(k, cb) {
+    var want = Math.min(T.size, T.total - k * T.size), c = T.chunks[k];
+    if (c && (c.length >= want || c.loadedAt === T.total)) { cb(true); return; }
+    if (T.waiting[k]) { T.waiting[k].push(cb); return; }
+    T.waiting[k] = [cb];
+    var total = T.total;
+    get(DATA + 'trades_' + k + '.json' + bust(), function (d) {
+      var rows = [], src = d.trades || [];
+      for (var i = 0; i < src.length; i++) { rows.push(tradeRow(src[i])); }
+      rows.loadedAt = total;
+      T.chunks[k] = rows;
+      done(true);
+    }, function () { done(false); });
+    function done(ok) {
+      var w = T.waiting[k];
+      delete T.waiting[k];
+      for (var i = 0; i < w.length; i++) { w[i](ok); }
     }
-    get('/api/trades?limit=15&symbol=' + encodeURIComponent(state.symbol), showTrades);
   }
 
-  function showTrades(d) {
-    var h = [];
-    for (var i = 0; i < d.trades.length; i++) {
-      var t = d.trades[i], buy = t.side > 0;
-      h.push('<tr><td>' + hm(t.ts) + '</td><td>' + esc(t.name) + '</td><td class="' + (buy ? 'up' : 'down') + '">' + (buy ? '매수' : '매도') +
-        '</td><td class="r">' + num(t.qty) + '주</td><td class="r">' + num(t.price, 2) + '</td></tr>');
+  function needChunks(list, cb) {
+    var left = list.length, ok = true;
+    if (!left) { cb(true); return; }
+    for (var i = 0; i < list.length; i++) {
+      needChunk(list[i], function (r) { ok = ok && r; if (--left === 0) { cb(ok); } });
     }
-    $('trades').innerHTML = h.join('') || '<tr><td>체결 없음</td></tr>';
+  }
+
+  function filtered() { return T.scope === 'sym' || T.q !== ''; }
+
+  function match(t) {
+    if (T.scope === 'sym' && t.symbol !== state.symbol) { return false; }
+    return T.q === '' || String(t.name).toLowerCase().indexOf(T.q) >= 0;
+  }
+
+  function loadTrades() {
+    if (!state.symbol) { return; }
+    $('symbtn').innerHTML = esc(state.symbol) + '만';
+    if (DATA) {
+      var sm = state.summary || {};
+      T.recent = sm.trades || [];
+      T.total = sm.tradeCount || 0;
+      T.size = sm.tradeChunk || 0;
+      showTrades();
+      return;
+    }
+    get('/api/trades?limit=200', function (d) { T.recent = d.trades; T.total = 0; T.size = 0; showTrades(); });
+  }
+
+  /* 화면에 그릴 거래(최신순)를 모아 draw 에 넘긴다 */
+  function showTrades() {
+    var seq = ++T.seq;
+    function draw(rows, count, note) {
+      if (seq !== T.seq) { return; }
+      var pages = Math.max(1, Math.ceil(count / PAGE));
+      if (T.page >= pages) { T.page = pages - 1; }
+      var h = [];
+      for (var i = 0; i < rows.length; i++) {
+        var t = rows[i], buy = t.side > 0;
+        h.push('<tr><td>' + md(t.ts) + ' ' + hm(t.ts) + '</td><td>' + esc(t.name) + '</td><td>' + esc(t.symbol) + '</td>' +
+          '<td class="' + (buy ? 'up' : 'down') + '">' + (buy ? '매수' : '매도') + '</td><td class="r">' + num(t.qty) + '주</td>' +
+          '<td class="r">' + num(t.price, 2) + '</td><td class="r">' + num(t.total) + '</td></tr>');
+      }
+      $('trades').innerHTML = h.join('') || '<tr><td>' + (note || '체결 없음') + '</td></tr>';
+      $('tcount').innerHTML = esc(num(count) + '건' + (note && rows.length ? ' · ' + note : ''));
+      pager('tpager', T.page, pages, function (p) { T.page = p; showTrades(); });
+    }
+
+    if (!T.size) {
+      /* 파일 없음: 최근 체결만 */
+      var list = [];
+      for (var r = 0; r < T.recent.length; r++) { if (match(T.recent[r])) { list.push(T.recent[r]); } }
+      draw(list.slice(T.page * PAGE, T.page * PAGE + PAGE), list.length);
+      return;
+    }
+    if (!T.total) { draw([], 0); return; }
+
+    var last = Math.floor((T.total - 1) / T.size);
+    if (!filtered()) {
+      /* 마지막 파일로 실제 건수를 맞춘 뒤(올라오는 중인 파일은 몇 건 늦을 수 있다) 이 페이지에 필요한 파일만 받는다 */
+      needChunk(last, function () {
+        var lc = T.chunks[last] || [];
+        var avail = Math.min(T.total, last * T.size + lc.length) || T.total;
+        var pages = Math.max(1, Math.ceil(avail / PAGE));
+        if (T.page >= pages) { T.page = pages - 1; }
+        var hiJ = avail - 1 - T.page * PAGE, loJ = Math.max(0, hiJ - PAGE + 1);
+        var ks = [Math.floor(loJ / T.size)];
+        if (Math.floor(hiJ / T.size) !== ks[0]) { ks.push(Math.floor(hiJ / T.size)); }
+        needChunks(ks, function (ok) {
+          var rows = [];
+          for (var j = hiJ; j >= loJ; j--) {
+            var c = T.chunks[Math.floor(j / T.size)];
+            if (c && c[j % T.size]) { rows.push(c[j % T.size]); }
+          }
+          draw(rows, avail, ok ? '' : '일부 기록을 불러오지 못했습니다');
+        });
+      });
+      return;
+    }
+
+    /* 거르기: 파일을 다 받는다 */
+    var all = [];
+    for (var k = 0; k <= last; k++) { all.push(k); }
+    var have = 0;
+    for (k = 0; k <= last; k++) { if (T.chunks[k]) { have++; } }
+    if (have < all.length) { $('tcount').innerHTML = esc('불러오는 중 ' + have + '/' + all.length); }
+    needChunks(all, function (ok) {
+      var list = [];
+      for (var k2 = last; k2 >= 0; k2--) {
+        var c = T.chunks[k2] || [];
+        for (var j = c.length - 1; j >= 0; j--) { if (match(c[j])) { list.push(c[j]); } }
+      }
+      draw(list.slice(T.page * PAGE, T.page * PAGE + PAGE), list.length, ok ? '' : '일부 기록을 불러오지 못했습니다');
+    });
+  }
+
+  /* 처음 · 이전 · 쪽/전체 · 다음 · 끝 */
+  function pager(id, page, pages, go) {
+    var el = $(id);
+    if (pages <= 1) { el.innerHTML = ''; return; }
+    el.innerHTML = '<button data-p="0">«</button><button data-p="' + (page - 1) + '">‹</button>' +
+      '<span>' + (page + 1) + ' / ' + pages + '</span>' +
+      '<button data-p="' + (page + 1) + '">›</button><button data-p="' + (pages - 1) + '">»</button>';
+    var bs = el.getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) {
+      var p = parseInt(bs[i].getAttribute('data-p'), 10);
+      if (p < 0 || p >= pages || p === page) { bs[i].disabled = true; continue; }
+      bs[i].onclick = (function (p) { return function () { go(p); }; })(p);
+    }
   }
 
   function loadLeaders() {
@@ -323,12 +460,16 @@
   }
 
   function showLeaders(d) {
+    L.list = d.leaders || [];
+    var pages = Math.max(1, Math.ceil(L.list.length / LPAGE));
+    if (L.page >= pages) { L.page = pages - 1; }
     var h = [];
-    for (var i = 0; i < d.leaders.length; i++) {
-      var l = d.leaders[i];
+    for (var i = L.page * LPAGE; i < L.list.length && i < (L.page + 1) * LPAGE; i++) {
+      var l = L.list[i];
       h.push('<tr><td>' + (i + 1) + '</td><td>' + esc(l.name) + '</td><td class="r ' + cls(l.pnl) + '">' + signed(l.pnl) + '</td></tr>');
     }
     $('leaders').innerHTML = h.join('') || '<tr><td>아직 기록 없음</td></tr>';
+    pager('lpager', L.page, pages, function (p) { L.page = p; showLeaders({ leaders: L.list }); });
   }
 
   /* ---------- 이벤트 ---------- */
@@ -338,7 +479,27 @@
     if (!t || t === this) { return; }
     state.symbol = t.getAttribute('data-sym');
     state.candles = [];
+    if (T.scope === 'sym') { T.page = 0; }
     renderList(); renderHead(); loadCandles(); loadTrades();
+  };
+
+  var scopes = $('trades').parentNode.getElementsByTagName('button');
+  for (var sc = 0; sc < scopes.length; sc++) {
+    if (!scopes[sc].getAttribute('data-scope')) { continue; }
+    scopes[sc].onclick = function () {
+      for (var j = 0; j < scopes.length; j++) { if (scopes[j].getAttribute('data-scope')) { scopes[j].className = ''; } }
+      this.className = 'on';
+      T.scope = this.getAttribute('data-scope');
+      T.page = 0;
+      showTrades();
+    };
+  }
+  var typing = 0;
+  $('tq').onkeyup = $('tq').onchange = function () {
+    var v = this.value.replace(/^\s+|\s+$/g, '').toLowerCase();
+    if (v === T.q) { return; }
+    clearTimeout(typing);
+    typing = setTimeout(function () { T.q = v; T.page = 0; showTrades(); }, 250);
   };
 
   var buttons = $('tools').getElementsByTagName('button');
