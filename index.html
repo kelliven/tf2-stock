@@ -23,6 +23,7 @@
   #head .name { color: #a8998a; }
   #head .price { font-size: 24px; font-weight: bold; }
   #tools { margin: 8px 0; }
+  #earn { margin-top: 4px; font-size: 13px; color: #f0b27a; }
   #tools button { background: #2e2621; color: #ece3d3; border: 1px solid #4a3d34; padding: 4px 10px; margin-right: 4px; cursor: pointer; }
   #tools button.on { background: #cf6a32; border-color: #cf6a32; color: #fff; }
   #ohlc { height: 18px; font-size: 12px; color: #a8998a; }
@@ -67,6 +68,7 @@
   <aside id="list"></aside>
   <main>
     <div id="head"></div>
+    <div id="earn"></div>
     <div id="tools">
       <button data-iv="60">1분</button><button data-iv="300" class="on">5분</button><button data-iv="900">15분</button><button data-iv="3600">1시간</button><button data-iv="14400">4시간</button>
     </div>
@@ -148,6 +150,7 @@
       if (!state.symbol && d.stocks.length) { state.symbol = d.stocks[0].symbol; }
       renderList();
       renderHead();
+      renderEarnings(d.earnings);
       status('갱신 ' + hm(d.now) + (DATA ? ' (5분마다)' : ''));
       if (then) { then(); }
     });
@@ -179,6 +182,15 @@
       '<span class="price ' + cls(diff) + '">' + num(s.price, 2) + '</span>' +
       '<span class="' + cls(diff) + '">' + signed(diff, 2) + ' (' + signed(s.changePct, 2) + '%)</span>' +
       '<span class="name">오늘 거래량 ' + num(s.volume) + '주</span>';
+  }
+
+  /* 다음 실적 발표 (플러그인 0.3.0부터 summary.json 에 있다) */
+  function renderEarnings(e) {
+    if (!e) { $('earn').innerHTML = ''; return; }
+    var now = Math.floor(new Date().getTime() / 1000);
+    var day = md(e.ts) === md(now) ? '오늘' : md(e.ts) === md(now + 86400) ? '내일' : md(e.ts);
+    var hint = e.hint > 0 ? ' · 전망 <span class="up">좋음</span>' : e.hint < 0 ? ' · 전망 <span class="down">나쁨</span>' : '';
+    $('earn').innerHTML = '다음 실적 발표: <b>' + esc(e.symbol) + '</b> ' + day + ' ' + hm(e.ts) + hint + ' · 좋으면 보유자에게 배당';
   }
 
   /* ---------- 차트 ---------- */
