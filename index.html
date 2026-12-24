@@ -42,6 +42,9 @@
   td { padding: 3px 4px; border-bottom: 1px solid #2e2621; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
   td.r { text-align: right; }
   .row section.wide { flex: 2; }
+  #market { margin-top: 12px; font-size: 12px; color: #a8998a; }
+  #market b { color: #ece3d3; font-weight: normal; }
+  .note { margin: 6px 0 0; font-size: 11px; color: #8d7f72; }
   .filters { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; }
   .filters button, .pager button { background: #2e2621; color: #ece3d3; border: 1px solid #4a3d34; padding: 2px 8px; cursor: pointer; font-size: 12px; }
   .filters button.on { background: #cf6a32; border-color: #cf6a32; color: #fff; }
@@ -74,6 +77,7 @@
     </div>
     <div id="ohlc"></div>
     <div id="chart"></div>
+    <div id="market"></div>
     <div class="row">
       <section class="wide"><h2>거래 기록<small id="tcount"></small></h2>
         <div class="filters">
@@ -83,7 +87,11 @@
         <table id="trades"></table>
         <div class="pager" id="tpager"></div>
       </section>
-      <section><h2>수익률 순위</h2><table id="leaders"></table><div class="pager" id="lpager"></div></section>
+      <section><h2 id="ltitle">손익 순위</h2>
+        <div class="filters" id="ltabs" style="display:none">
+          <button data-rank="season" class="on">이번 시즌</button><button data-rank="total">누적 손익</button>
+        </div>
+        <table id="leaders"></table><div class="pager" id="lpager"></div><p class="note" id="lnote"></p></section>
     </div>
   </main>
 </div>
@@ -151,6 +159,7 @@
       renderList();
       renderHead();
       renderEarnings(d.earnings);
+      renderMarket(d);
       status('갱신 ' + hm(d.now) + (DATA ? ' (5분마다)' : ''));
       if (then) { then(); }
     });
@@ -181,7 +190,24 @@
     $('head').innerHTML = '<span class="sym">' + esc(s.symbol) + '</span><span class="name">' + esc(s.name) + '</span>' +
       '<span class="price ' + cls(diff) + '">' + num(s.price, 2) + '</span>' +
       '<span class="' + cls(diff) + '">' + signed(diff, 2) + ' (' + signed(s.changePct, 2) + '%)</span>' +
-      '<span class="name">오늘 거래량 ' + num(s.volume) + '주</span>';
+      '<span class="name">오늘 거래량 ' + num(s.volume) + '주</span>' +
+      (s.issued ? '<span class="name">시총 ' + num(s.price * s.issued) + '원 · 남은 주식 ' + num(Math.max(0, s.issued - s.held)) + ' / ' + num(s.issued) + '주' +
+        (s.ownLimit ? ' · 1인 한도 ' + num(s.ownLimit) + '주' : '') + '</span>' : '');
+  }
+
+  /* 시장 전체 크기 (플러그인 0.4.0부터) */
+  function renderMarket(d) {
+    var cap = 0, held = 0, any = false;
+    for (var i = 0; i < d.stocks.length; i++) {
+      var s = d.stocks[i];
+      if (s.issued) { any = true; cap += s.price * s.issued; held += s.price * s.held; }
+    }
+    if (!any) { $('market').innerHTML = ''; return; }
+    var h = '시가총액 합계 <b>' + num(cap) + '원</b> · 사람들이 가진 주식 <b>' + num(held) + '원</b>';
+    if (d.weekIn !== undefined) {
+      h += ' · 최근 7일 산 돈 <b>' + num(d.weekIn) + '원</b>, 판 돈 <b>' + num(d.weekOut) + '원</b>';
+    }
+    $('market').innerHTML = h;
   }
 
   /* 다음 실적 발표 (플러그인 0.3.0부터 summary.json 에 있다) */
@@ -472,17 +498,39 @@
   }
 
   function showLeaders(d) {
-    L.list = d.leaders || [];
+    if (d.season && d.season.ranks) {
+      L.season = d.season;
+      $('ltabs').style.display = '';
+    }
+    L.total = d.leaders || [];
+    drawLeaders();
+  }
+
+  function drawLeaders() {
+    var season = L.season && L.mode !== 'total';
+    L.list = season ? L.season.ranks : L.total;
+    $('ltitle').innerHTML = season ? (L.season.id % 100) + '월 시즌 수익률' : '누적 손익 순위';
+    $('lnote').innerHTML = season ? '이번 달 손익 ÷ 이번 달 굴린 돈. 매달 1일 새로 시작합니다.' + (L.season.last ? ' 지난 시즌 ' + esc(L.season.last) : '') : '';
     var pages = Math.max(1, Math.ceil(L.list.length / LPAGE));
     if (L.page >= pages) { L.page = pages - 1; }
     var h = [];
     for (var i = L.page * LPAGE; i < L.list.length && i < (L.page + 1) * LPAGE; i++) {
       var l = L.list[i];
-      h.push('<tr><td>' + (i + 1) + '</td><td>' + esc(l.name) + '</td><td class="r ' + cls(l.pnl) + '">' + signed(l.pnl) + '</td></tr>');
+      var v = season ? l.gain : l.pnl;
+      h.push('<tr><td>' + (i + 1) + '</td><td>' + esc(l.name) + '</td>' + (season ? '<td class="r ' + cls(l.pct) + '">' + signed(l.pct, 1) + '%</td>' : '') +
+        '<td class="r ' + cls(v) + '">' + signed(v) + '</td></tr>');
     }
     $('leaders').innerHTML = h.join('') || '<tr><td>아직 기록 없음</td></tr>';
-    pager('lpager', L.page, pages, function (p) { L.page = p; showLeaders({ leaders: L.list }); });
+    pager('lpager', L.page, pages, function (p) { L.page = p; drawLeaders(); });
   }
+
+  $('ltabs').onclick = function (e) {
+    var t = e.target || e.srcElement, m = t.getAttribute('data-rank'), bs = this.getElementsByTagName('button');
+    if (!m) { return; }
+    L.mode = m; L.page = 0;
+    for (var i = 0; i < bs.length; i++) { bs[i].className = bs[i] === t ? 'on' : ''; }
+    drawLeaders();
+  };
 
   /* ---------- 이벤트 ---------- */
   $('list').onclick = function (e) {
