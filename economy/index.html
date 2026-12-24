@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메뚜기섭 경제</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1b1714; --surface: #231d19; --line: #3a302a; --grid: #342b25;
+    --text: #ece3d3; --text2: #b3a596; --title: #f0b27a;
+    --made: #338ced; --gone: #e76624; --people: #00a888; --money: #9887ef; --stock: #d28e05;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", "Malgun Gothic", sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 20px; background: #2a221d; border-bottom: 3px solid #cf6a32; }
+  h1 { margin: 0; font-size: 20px; color: var(--title); }
+  header span { color: var(--text2); font-size: 13px; }
+  header a { margin-left: auto; color: var(--title); font-size: 13px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 40px; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+  .tile, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+  .tile { padding: 12px 14px; }
+  .tile .k { color: var(--text2); font-size: 13px; }
+  .tile .v { font-size: 26px; font-weight: 600; line-height: 1.3; }
+  .tile .s { color: var(--text2); font-size: 12px; }
+  h2 { margin: 28px 0 10px; font-size: 17px; color: var(--title); }
+  .row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+  .card { padding: 12px 14px; grid-column: span 6; }
+  .w12 { grid-column: span 12; } .w7 { grid-column: span 7; } .w5 { grid-column: span 5; } .w4 { grid-column: span 4; }
+  .card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card p { margin: 2px 0 8px; color: var(--text2); font-size: 13px; }
+  button, select { background: #2e2621; color: var(--text); border: 1px solid #4a3d34; border-radius: 4px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  button[aria-pressed=true] { border-color: var(--title); }
+  :focus-visible { outline: 2px solid var(--title); outline-offset: 1px; }
+  .ctl { display: flex; gap: 6px; flex: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--text2); font-size: 12px; }
+  svg text.val { fill: var(--text); font-weight: 600; }
+  .g { stroke: var(--grid); stroke-width: 1; } .z { stroke: #6d5f54; stroke-width: 1; }
+  .ref { stroke: var(--text2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .hit { fill: transparent; outline: none; }
+  .hit:hover, .hit:focus { fill: rgba(236, 227, 211, .06); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl { overflow-x: auto; }
+  th { color: var(--text2); font-weight: normal; text-align: right; }
+  th, td { padding: 4px 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  td { text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  #multi { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+  .panel b { font-weight: 600; } .panel .s { color: var(--text2); font-size: 12px; }
+  .meter { height: 8px; border-radius: 4px; background: #45351a; margin: 4px 0 2px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--stock); border-radius: 4px; }
+  #tip { position: fixed; z-index: 9; pointer-events: none; background: #120f0d; border: 1px solid #5a4a3f; border-radius: 4px; padding: 6px 9px; font-size: 12px; max-width: 260px; display: none; }
+  #tip b { display: block; } #tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .how { margin-top: 28px; color: var(--text2); font-size: 13px; } .how summary { cursor: pointer; color: var(--text); } .how li { margin: 3px 0; }
+  @media (max-width: 860px) { .card, .w7, .w5, .w4 { grid-column: span 12; } main { padding: 12px 12px 32px; } header { padding: 10px 12px; } header a { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header><h1>메뚜기섭 경제</h1><span id="asof">불러오는 중</span><a href="../">주식 차트 보기</a></header>
+<main>
+  <div id="tiles"></div>
+  <h2>돈이 늘고 있나</h2>
+  <div class="row">
+    <section class="card w7" id="flow"></section>
+    <section class="card w5" id="total"></section>
+    <section class="card w7" id="source"></section>
+    <section class="card w5" id="rate"></section>
+  </div>
+  <h2>돈이 누구에게 있나</h2>
+  <div class="row">
+    <section class="card w7" id="wealth"></section>
+    <section class="card w5" id="moved"></section>
+  </div>
+  <h2>주식</h2>
+  <div class="row">
+    <section class="card w12" id="price"></section>
+    <section class="card" id="pnl"></section>
+    <section class="card" id="exp"></section>
+  </div>
+  <h2>유저</h2>
+  <div class="row">
+    <section class="card w4" id="feature"></section>
+    <section class="card w4" id="visit"></section>
+    <section class="card w4" id="trader"></section>
+  </div>
+  <details class="how"><summary>숫자를 세는 법</summary><ul>
+    <li>12월 21일 03:10에 상점 돈을 초기화한 뒤의 기록입니다. 주식은 그때 초기화하지 않았습니다.</li>
+    <li>생긴 돈과 없어진 돈은 낚시, 프린터 같은 출처마다 번 돈에서 쓴 돈을 뺀 뒤 더한 값입니다. 떨어뜨렸다가 다시 주운 돈은 들어가지 않습니다.</li>
+    <li>맵이 끝날 때 남는 기록으로 세므로, 지금 하고 있는 맵과 서버가 튕긴 맵은 빠집니다.</li>
+    <li>하루 끝 총액은 지금 총액에서 그 뒤의 변화를 거꾸로 뺀 추정값입니다.</li>
+    <li>시총은 발행된 주식 전부의 값이고, 그중 유저가 가진 만큼만 경제 규모에 넣었습니다.</li>
+    <li>유저 수는 채팅 명령을 쳐 본 사람 기준이라, 메뉴로만 들어간 사람은 빠집니다. 이름과 채팅은 싣지 않습니다.</li>
+  </ul></details>
+</main>
+<div id="tip" role="status"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, C = {};
+  ['made', 'gone', 'people', 'money', 'stock'].forEach(function (k) { C[k] = getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim(); });
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function won(n) {
+    var a = Math.abs(n), s = n < 0 ? '-' : '';
+    if (a < 10000) { return s + num(a) + '원'; }
+    var m = a / 10000; return s + (m < 100 ? String(Math.round(m * 10) / 10) : num(m)) + '만 원';
+  }
+  function plus(n) { return (n > 0 ? '+' : '') + won(n); }
+  function pct(x, d) { return (x * 100).toFixed(d || 0) + '%'; }
+  function day(d) { var p = d.split('-'); return +p[1] + '/' + +p[2]; }
+  function when(t) { return new Date(t * 1000).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
+
+  /* 말풍선: 마우스와 키보드 둘 다 */
+  var tip = $('tip');
+  function showTip(el, x, y) {
+    tip.innerHTML = el.getAttribute('data-tip'); tip.style.display = 'block';
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, x + 12)) + 'px'; tip.style.top = (y - h - 10 < 6 ? y + 14 : y - h - 10) + 'px';
+  }
+  document.addEventListener('mousemove', function (e) { var h = e.target.closest && e.target.closest('[data-tip]'); if (h) { showTip(h, e.clientX, e.clientY); } else { tip.style.display = 'none'; } });
+  document.addEventListener('focusin', function (e) { if (e.target.hasAttribute('data-tip')) { var r = e.target.getBoundingClientRect(); showTip(e.target, r.left + r.width / 2, r.top + 20); } });
+  addEventListener('scroll', function () { tip.style.display = 'none'; }, { passive: true });
+  document.addEventListener('focusout', function () { tip.style.display = 'none'; });
+  function tipRow(color, name, v) { return '<div><i style="background:' + color + '"></i>' + esc(name) + ' ' + v + '</div>'; }
+
+  /* 카드: 제목, 설명, 범례, 그림 또는 표 */
+  var cards = [];
+  function card(id, o) {
+    var el = $(id), table = false;
+    el.innerHTML = '<div class="top"><h3>' + o.title + '</h3><div class="ctl">' + (o.ctl || '') + '<button type="button" class="tb" aria-pressed="false">표</button></div></div><p>' + (o.note || '') + '</p>' +
+      (o.legend ? '<div class="legend">' + o.legend.map(function (l) { return '<span><i style="background:' + l[0] + '"></i>' + l[1] + '</span>'; }).join('') + '</div>' : '') + '<div class="body"></div>';
+    var body = el.querySelector('.body'), btn = el.querySelector('.tb');
+    function draw() {
+      if (table) {
+        var t = o.table(); body.innerHTML = '<div class="tbl"><table><tr>' + t[0].map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' +
+          t.slice(1).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+      } else { o.draw(body, Math.max(220, body.clientWidth)); }
+    }
+    btn.onclick = function () { table = !table; btn.textContent = table ? '그림' : '표'; btn.setAttribute('aria-pressed', table); draw(); };
+    cards.push(draw); draw(); return { el: el, draw: draw };
+  }
+
+  function ticks(lo, hi, n) {
+    var step = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))), k = (hi - lo) / n / step; step *= k > 5 ? 10 : k > 2 ? 5 : k > 1 ? 2 : 1;
+    var out = []; for (var v = Math.floor(lo / step) * step; v < hi + step * 0.999; v += step) { out.push(Math.round(v * 1e6) / 1e6); } return out;
+  }
+  function bar(x, y, w, h, up, color) { /* 끝만 둥글다 */
+    if (h < 0.5) { return ''; }
+    var r = Math.min(4, h, w / 2);
+    return '<path fill="' + color + '" d="' + (up ? 'M' + x + ' ' + (y + h) + 'V' + (y + r) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (y + h) + 'z'
+      : 'M' + x + ' ' + y + 'V' + (y + h - r) + 'q0 ' + r + ' ' + r + ' ' + r + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + -r + 'V' + y + 'z') + '"/>';
+  }
+  /* 세로 막대. o: x[], s[{name,color|fn,v[]}], fmt, axis, ref, label */
+  function columns(body, W, o) {
+    var H = o.h || 220, all = [0].concat.apply([0], o.s.map(function (s) { return s.v; })).concat(o.ref ? [o.ref.v] : []), T = ticks(Math.min.apply(0, all), Math.max.apply(0, all), 4);
+    var L = 12 + Math.max.apply(0, T.map(function (t) { return o.axis(t).length; })) * 7.5, top = 20, bot = 24, lo = T[0], hi = T[T.length - 1];
+    var y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); }, band = (W - L) / o.x.length, bw = Math.min(24, (band * 0.7 - 2 * (o.s.length - 1)) / o.s.length), out = '';
+    T.forEach(function (t) { out += '<line class="' + (t === 0 ? 'z' : 'g') + '" x1="' + L + '" x2="' + W + '" y1="' + y(t) + '" y2="' + y(t) + '"/><text x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + o.axis(t) + '</text>'; });
+    if (o.ref) { out += '<line class="ref" x1="' + L + '" x2="' + W + '" y1="' + y(o.ref.v) + '" y2="' + y(o.ref.v) + '"/><text x="' + W + '" y="' + (y(o.ref.v) - 6) + '" text-anchor="end">' + o.ref.name + '</text>'; }
+    var every = Math.ceil(o.x.length * (o.xw || 38) / (W - L));
+    o.x.forEach(function (n, i) {
+      var cx = L + band * (i + 0.5), x0 = cx - (bw * o.s.length + 2 * (o.s.length - 1)) / 2, tipHtml = '<b>' + esc(o.tip ? o.tip[i] : n) + '</b>';
+      o.s.forEach(function (s, j) {
+        var v = s.v[i], col = typeof s.color === 'function' ? s.color(i) : s.color, a = y(Math.max(v, 0)), h = Math.abs(y(v) - y(0));
+        out += bar(x0 + j * (bw + 2), v >= 0 ? a : y(0), bw, h, v >= 0, col); tipHtml += tipRow(col, s.name, o.fmt(v));
+        if (o.label && o.label(i, j)) { out += '<text class="val" x="' + (x0 + j * (bw + 2) + (o.s.length === 2 ? (j ? 0 : bw) : bw / 2)) + '" y="' + (v >= 0 ? a - 5 : y(v) + 15) + '" text-anchor="' + (o.s.length === 2 ? (j ? 'start' : 'end') : 'middle') + '">' + (o.short || o.fmt)(v) + '</text>'; }
+      });
+      if ((o.x.length - 1 - i) % every === 0) { out += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(n) + '</text>'; }
+      out += '<rect class="hit" tabindex="0" x="' + (cx - band / 2) + '" y="' + top + '" width="' + band + '" height="' + (H - top - bot) + '" data-tip="' + esc(tipHtml + (o.more ? o.more(i) : '')) + '"/>';
+    });
+    body.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img">' + out + '</svg>';
+  }
+  /* 가로 막대. rows[[이름, 값, 말풍선]] */
+  function rowsChart(body, W, rows, o) {
+    var h = 28, H = rows.length * h + 4, L = 14 + Math.max.apply(0, rows.map(function (r) { return r[0].length; })) * 11.5, vs = rows.map(function (r) { return r[1]; });
+    var lo = Math.min(0, Math.min.apply(0, vs)), hi = Math.max(0, Math.max.apply(0, vs), 1e-9), pad = 72, left = L + (lo < 0 ? pad : 0), sc = (W - left - pad) / (hi - lo), x0 = left - lo * sc, out = '';
+    rows.forEach(function (r, i) {
+      var v = r[1], w = Math.abs(v) * sc, y = i * h + 6, c = o.color(v, r), q = Math.min(4, w);
+      out += '<text x="0" y="' + (y + 13) + '">' + esc(r[0]) + '</text>';
+      if (w >= 0.5) {
+        out += '<path fill="' + c + '" d="' + (v >= 0 ? 'M' + x0 + ' ' + y + 'h' + (w - q) + 'q' + q + ' 0 ' + q + ' ' + q + 'v' + (18 - 2 * q) + 'q0 ' + q + ' ' + -q + ' ' + q + 'h' + -(w - q) + 'z'
+          : 'M' + x0 + ' ' + y + 'h' + -(w - q) + 'q' + -q + ' 0 ' + -q + ' ' + q + 'v' + (18 - 2 * q) + 'q0 ' + q + ' ' + q + ' ' + q + 'h' + (w - q) + 'z') + '"/>';
+      }
+      out += '<text class="val" x="' + (v >= 0 ? x0 + w + 6 : x0 - w - 6) + '" y="' + (y + 13) + '" text-anchor="' + (v >= 0 ? 'start' : 'end') + '">' + o.fmt(v) + '</text>' +
+        '<rect class="hit" tabindex="0" x="0" y="' + (y - 5) + '" width="' + W + '" height="' + h + '" data-tip="' + esc('<b>' + esc(r[0]) + '</b>' + (r[2] || o.fmt(v))) + '"/>';
+    });
+    out += '<line class="z" x1="' + x0 + '" x2="' + x0 + '" y1="2" y2="' + (H - 2) + '"/>';
+    body.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img">' + out + '</svg>';
+  }
+  /* 선. pts[[시각, 값]] */
+  function line(W, o) {
+    var H = o.h, vs = o.pts.map(function (p) { return p[1]; }), T = o.ticks || ticks(Math.min.apply(0, vs.concat(o.zero ? [0] : [])), Math.max.apply(0, vs), 4), lo = T[0], hi = T[T.length - 1];
+    var L = 12 + Math.max.apply(0, T.map(function (t) { return o.axis(t).length; })) * 7.5, top = 20, bot = 22, R = o.end ? 14 + o.end.length * 8.5 : 10, a = o.pts[0][0], b = o.pts[o.pts.length - 1][0];
+    var x = function (t) { return L + (t - a) / (b - a || 1) * (W - L - R); }, xr = o.end ? W - R + 6 : W, y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); }, out = '';
+    T.forEach(function (t) { out += '<line class="g" x1="' + L + '" x2="' + xr + '" y1="' + y(t) + '" y2="' + y(t) + '"/><text x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + o.axis(t) + '</text>'; });
+    if (o.base != null) { out += '<line class="ref" x1="' + L + '" x2="' + xr + '" y1="' + y(o.base) + '" y2="' + y(o.base) + '"/>'; }
+    var d = o.pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); }).join('');
+    if (o.zero) { out += '<path fill="' + o.color + '" opacity=".1" d="' + d + 'L' + x(b) + ' ' + y(lo) + 'L' + x(a) + ' ' + y(lo) + 'z"/>'; }
+    out += '<path fill="none" stroke="' + o.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="' + d + '"/>';
+    if (o.dots) { o.pts.forEach(function (p) { out += '<circle cx="' + x(p[0]) + '" cy="' + y(p[1]) + '" r="4.5" fill="' + o.color + '" stroke="#231d19" stroke-width="2"/>'; }); }
+    (o.xt || []).forEach(function (t) { out += '<text x="' + x(t[0]) + '" y="' + (H - 4) + '" text-anchor="' + (t[2] || 'middle') + '">' + t[1] + '</text>'; });
+    if (o.end) { out += '<text class="val" x="' + (x(b) + 8) + '" y="' + (y(o.pts[o.pts.length - 1][1]) + 4) + '">' + o.end + '</text>'; }
+    o.pts.forEach(function (p, i) {
+      var l = i ? (x(o.pts[i - 1][0]) + x(p[0])) / 2 : L, r = i < o.pts.length - 1 ? (x(o.pts[i + 1][0]) + x(p[0])) / 2 : W;
+      out += '<rect class="hit"' + (o.dots ? ' tabindex="0"' : '') + ' x="' + l + '" y="' + top + '" width="' + Math.max(1, r - l) + '" height="' + (H - top - bot) + '" data-tip="' + esc(o.tip(p, i)) + '"/>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img">' + out + '</svg>';
+  }
+
+  function build(D) {
+    var N = D.now, days = D.days, full = days.filter(function (d) { return !d.part; }), last = full[full.length - 1], size = N.cash + N.stock;
+    var grow = function (d) { return d.net / (d.end - d.net); }, man = function (v) { return v === 0 ? '0' : num(v / 10000) + '만'; }, name = function (d) { return day(d.d) + (d.part ? ' (진행 중)' : ''); };
+    var trader = N.trader, label = days.map(function (d) { return day(d.d); }), tipDay = days.map(name);
+    $('asof').textContent = when(N.t) + ' 기준, 돈의 흐름은 ' + when(D.flowTo) + '까지';
+    $('tiles').innerHTML = [
+      ['경제 규모', won(size), '상점 ' + man(N.cash) + ', 주식 ' + man(N.stock)],
+      ['하루 증가율', (grow(last) > 0 ? '+' : '') + pct(grow(last)), day(last.d) + ' 하루, 목표는 5% 아래'],
+      ['없어진 돈 비율', pct(last.gone / last.made), day(last.d) + '에 생긴 돈 중'],
+      ['가운데 사람의 돈', won(N.median), num(N.people) + '명을 줄 세웠을 때'],
+      ['상위 10명이 가진 돈', pct(N.top10), '상점 돈 전체 중'],
+      ['주식 쓰는 사람', pct(trader / N.week), '7일 접속 ' + num(N.week) + '명 중 ' + trader + '명']
+    ].map(function (t) { return '<div class="tile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="s">' + t[2] + '</div></div>'; }).join('');
+
+    card('flow', {
+      title: '하루에 생긴 돈과 없어진 돈', note: '두 막대의 높이가 비슷해야 물가가 안정됩니다. ' + (days[days.length - 1].part ? label[label.length - 1] + '은 진행 중입니다.' : ''), legend: [[C.made, '생긴 돈'], [C.gone, '없어진 돈']],
+      draw: function (b, W) {
+        columns(b, W, { x: label, tip: tipDay, s: [{ name: '생긴 돈', color: C.made, v: days.map(function (d) { return d.made; }) }, { name: '없어진 돈', color: C.gone, v: days.map(function (d) { return d.gone; }) }],
+          fmt: won, short: man, axis: man, label: function () { return days.length < 8; }, more: function (i) { return '<div>남은 돈 ' + plus(days[i].net) + '</div>'; } });
+      },
+      table: function () { return [['날짜', '생긴 돈', '없어진 돈', '남은 돈', '끝난 맵']].concat(days.map(function (d) { return [name(d), num(d.made), num(d.gone), num(d.net), d.maps]; })); }
+    });
+    var pts = [[D.reset, days[0].end - days[0].net]].concat(full.map(function (d) { return [Date.parse(d.d + 'T24:00:00+09:00') / 1000 || Date.parse(d.d + 'T00:00:00+09:00') / 1000 + 86400, d.end]; })), lastT = pts[pts.length - 1][0];
+    D.history.forEach(function (h) { if (h.t > lastT) { pts.push([h.t, h.cash, 1]); } });
+    card('total', {
+      title: '상점 돈 총액', note: '하루 끝 값은 추정, 오늘 값은 실제로 잰 것입니다.',
+      draw: function (b, W) {
+        b.innerHTML = line(W, { h: 244, pts: pts, color: C.money, zero: true, dots: pts.length < 40, axis: man, end: man(N.cash), xt: days.filter(function (d, i) { return (days.length - 1 - i) % Math.ceil(days.length / 6) === 0; }).map(function (d) { return [Math.max(D.reset, Date.parse(d.d + 'T00:00:00+09:00') / 1000), day(d.d), 'start']; }),
+          tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.money, p[2] ? '잰 값' : '추정', won(p[1])); } });
+      },
+      table: function () { return [['시각', '상점 돈', '방법']].concat(pts.map(function (p) { return [when(p[0]), num(p[1]), p[2] ? '잰 값' : '추정']; })); }
+    });
+    var pick = 'all';
+    function sources() {
+      var s = {}; days.forEach(function (d) { if (pick === 'all' || pick === d.d) { Object.keys(d.src).forEach(function (k) { s[k] = (s[k] || 0) + d.src[k]; }); } });
+      return Object.keys(s).map(function (k) { return [k, s[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    }
+    var src = card('source', {
+      title: '돈이 어디서 생기고 없어지나', note: '출처마다 번 돈에서 쓴 돈을 뺀 값입니다.', legend: [[C.made, '돈이 생기는 곳'], [C.gone, '돈이 없어지는 곳']],
+      ctl: '<select aria-label="기간"><option value="all">전체 기간</option>' + days.slice().reverse().map(function (d) { return '<option value="' + d.d + '">' + name(d) + '</option>'; }).join('') + '</select>',
+      draw: function (b, W) { rowsChart(b, W, sources(), { fmt: plus, color: function (v) { return v >= 0 ? C.made : C.gone; } }); },
+      table: function () { return [['출처', '남은 돈']].concat(sources().map(function (r) { return [r[0], num(r[1])]; })); }
+    });
+    src.el.querySelector('select').onchange = function () { pick = this.value; src.draw(); };
+    var after = days.slice(1);
+    card('rate', {
+      title: '하루 증가율', note: '상점 돈이 하루 사이 몇 % 늘었는지입니다. 초기화한 첫날은 뺐습니다.',
+      draw: function (b, W) {
+        columns(b, W, { h: 260, x: after.map(function (d) { return day(d.d); }), tip: after.map(name), s: [{ name: '증가율', color: C.money, v: after.map(grow) }], fmt: function (v) { return pct(v, 1); }, short: function (v) { return pct(v); }, axis: function (v) { return pct(v); },
+          label: function () { return after.length < 12; }, ref: { v: 0.05, name: '목표 5%' }, more: function (i) { return '<div>' + plus(after[i].net) + '</div>'; } });
+      },
+      table: function () { return [['날짜', '증가율', '늘어난 돈']].concat(after.map(function (d) { return [name(d), pct(grow(d), 1), num(d.net)]; })); }
+    });
+    var P = 0, M = 0; D.wealth.forEach(function (w) { P += w[1]; M += w[2]; });
+    card('wealth', {
+      title: '가진 돈에 따른 사람과 돈의 비율', note: '왼쪽에 사람이, 오른쪽에 돈이 몰릴수록 차이가 큽니다. 주식은 빼고 셌습니다.', legend: [[C.people, '사람 수 비율'], [C.money, '돈 비율']],
+      draw: function (b, W) {
+        columns(b, W, { x: D.wealth.map(function (w) { return w[0]; }), xw: 74, s: [{ name: '사람', color: C.people, v: D.wealth.map(function (w) { return w[1] / P; }) }, { name: '돈', color: C.money, v: D.wealth.map(function (w) { return w[2] / M; }) }],
+          fmt: function (v) { return pct(v, 1); }, short: function (v) { return pct(v); }, axis: function (v) { return pct(v); }, label: function () { return W > 420; }, more: function (i) { return '<div>' + D.wealth[i][1] + '명, ' + won(D.wealth[i][2]) + '</div>'; } });
+      },
+      table: function () { return [['가진 돈', '사람', '돈']].concat(D.wealth.map(function (w) { return [w[0], w[1] + '명', num(w[2])]; })); }
+    });
+    card('moved', {
+      title: '유저끼리 오간 돈', note: '바닥에 떨어뜨리거나 송금한 돈입니다. 적으면 돈이 돌지 않는 것입니다.',
+      draw: function (b, W) { columns(b, W, { h: 244, x: label, tip: tipDay, s: [{ name: '오간 돈', color: C.money, v: days.map(function (d) { return d.moved; }) }], fmt: won, short: man, axis: man, label: function () { return days.length < 12; } }); },
+      table: function () { return [['날짜', '오간 돈']].concat(days.map(function (d) { return [name(d), num(d.moved)]; })); }
+    });
+
+    var rel = D.stocks.map(function (s) { return s.line.map(function (p) { return [p[0], p[1] / s.base]; }); }), lo = 1, hi = 1;
+    rel.forEach(function (r) { r.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }); });
+    var T = ticks(lo, hi, 3), cap = D.stocks.reduce(function (a, s) { return a + s.cap; }, 0);
+    card('price', {
+      title: '종목별 주가', note: '시작가를 100%로 놓은 값이라 서로 견줄 수 있습니다. 점선이 시작가이고, 전체 시총은 ' + won(cap) + '입니다.',
+      draw: function (b) {
+        b.innerHTML = '<div id="multi">' + D.stocks.map(function () { return '<div class="panel"></div>'; }).join('') + '</div>';
+        D.stocks.forEach(function (s, i) {
+          var el = b.querySelectorAll('.panel')[i], h = s.held / s.issued, r = rel[i], e = r[r.length - 1];
+          el.innerHTML = '<b>' + esc(s.name) + '</b><div class="s">' + s.sym + ' ' + s.price.toFixed(2) + '원, 시총 ' + won(s.cap) + '</div>' +
+            line(el.clientWidth, { h: 130, pts: r, color: C.stock, base: 1, ticks: T, axis: function (v) { return pct(v); }, end: pct(e[1]), xt: [[r[0][0], new Date(r[0][0] * 1000).getMonth() + 1 + '/' + new Date(r[0][0] * 1000).getDate(), 'start'], [e[0], '지금', 'end']],
+              tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, s.sym, pct(p[1], 1) + ' (' + (p[1] * s.base).toFixed(2) + '원)'); } }) +
+            '<div class="meter"><i style="width:' + Math.min(100, h * 100) + '%"></i></div><div class="s">유저가 가진 비율 ' + pct(h) + '</div>';
+        });
+      },
+      table: function () { return [['종목', '주가', '시작가', '시총', '발행 주식', '유저가 가진 주식']].concat(D.stocks.map(function (s) { return [s.name, s.price.toFixed(2), s.base.toFixed(2), num(s.cap), num(s.issued), num(s.held)]; })); }
+    });
+    var B = D.pnl.bins;
+    card('pnl', {
+      title: '주식으로 번 사람과 잃은 사람', note: '지금까지 ' + (D.pnl.lose + D.pnl.win) + '명 중 ' + D.pnl.lose + '명이 손해이고, 가운데 사람은 ' + plus(D.pnl.median) + '입니다. 초기화 전 거래도 들어 있습니다.', legend: [[C.gone, '잃은 사람'], [C.made, '번 사람']],
+      draw: function (b, W) {
+        columns(b, W, { x: ['-10만 이상', '-1만~-10만', '-1만 이내', '+1만 이내', '+1만~10만', '+10만 이상'], tip: B.map(function (r) { return r[0]; }), xw: 78, s: [{ name: '사람', color: function (i) { return i < 3 ? C.gone : C.made; }, v: B.map(function (r) { return r[1]; }) }],
+          fmt: function (v) { return num(v) + '명'; }, axis: function (v) { return num(v); }, label: function () { return true; } });
+      },
+      table: function () { return [['손익', '사람']].concat(B.map(function (r) { return [r[0], r[1] + '명']; })); }
+    });
+    var E = D.use.exp;
+    card('exp', {
+      title: '서버에 온 날수와 주식 경험', note: '자주 오는 사람일수록 주식을 해 봤습니다. ' + day(D.use.days[0].d) + '부터 센 날수입니다.',
+      draw: function (b, W) { rowsChart(b, W, E.map(function (r) { return [r[0], r[1] ? r[2] / r[1] : 0, r[1] + '명 중 ' + r[2] + '명이 거래해 봄']; }), { fmt: function (v) { return pct(v); }, color: function () { return C.stock; } }); },
+      table: function () { return [['온 날수', '사람', '주식 거래해 본 사람']].concat(E.map(function (r) { return [r[0], r[1] + '명', r[2] + '명']; })); }
+    });
+
+    var U = D.use.days, ux = U.map(function (d) { return day(d.d); }), ut = U.map(function (d, i) { return ux[i] + (i === U.length - 1 ? ' (진행 중)' : ''); });
+    card('feature', {
+      title: '기능별 이용자', note: '최근 7일에 온 ' + num(N.week) + '명 중 채팅 명령을 쳐 본 사람입니다.',
+      draw: function (b, W) { rowsChart(b, W, D.use.feature.map(function (f) { return [f[0], f[1], num(f[1]) + '명, ' + pct(f[1] / N.week)]; }), { fmt: function (v) { return num(v) + '명'; }, color: function () { return C.people; } }); },
+      table: function () { return [['기능', '사람', '비율']].concat(D.use.feature.map(function (f) { return [f[0], f[1] + '명', pct(f[1] / N.week)]; })); }
+    });
+    function daily(id, title, note, key, color) {
+      var v = U.map(function (d) { return d[key]; }), top = v.indexOf(Math.max.apply(0, v));
+      card(id, { title: title, note: note, draw: function (b, W) { columns(b, W, { h: 190, x: ux, tip: ut, s: [{ name: '사람', color: color, v: v }], fmt: function (n) { return num(n) + '명'; }, short: num, axis: num, label: function (i) { return i === top || i === v.length - 1; } }); },
+        table: function () { return [['날짜', '사람']].concat(U.map(function (d, i) { return [ut[i], v[i] + '명']; })); } });
+    }
+    daily('visit', '하루에 온 사람', '게임에 한 번이라도 들어온 사람 수입니다.', 'visit', C.people);
+    daily('trader', '하루에 주식을 거래한 사람', '옆 그림과 눈금이 다르니 숫자를 보세요.', 'trade', C.stock);
+
+    var w = innerWidth, timer; addEventListener('resize', function () { if (innerWidth !== w) { w = innerWidth; clearTimeout(timer); timer = setTimeout(function () { cards.forEach(function (f) { f(); }); }, 120); } });
+  }
+  fetch('economy.json?t=' + Math.floor(Date.now() / 60000)).then(function (r) { if (!r.ok) { throw 0; } return r.json(); }).then(build)
+    .catch(function (e) { $('asof').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'; if (e) { console.error(e); } });
+})();
+</script>
+</body>
+</html>
