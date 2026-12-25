@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>메뚜기섭 경제</title>
+<title>메뚜기섭 경제 통계</title>
 <style>
   :root {
     color-scheme: dark;
     --bg: #1b1714; --surface: #231d19; --line: #3a302a; --grid: #342b25;
     --text: #ece3d3; --text2: #b3a596; --title: #f0b27a;
-    --made: #338ced; --gone: #e76624; --people: #00a888; --money: #9887ef; --stock: #d28e05;
+    --made: #338ced; --gone: #e76624; --people: #00a888; --money: #9887ef; --stock: #d28e05; --shop: #d55181;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", "Malgun Gothic", sans-serif; }
@@ -18,7 +18,7 @@
   header span { color: var(--text2); font-size: 13px; }
   header a { margin-left: auto; color: var(--title); font-size: 13px; }
   main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 40px; }
-  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+  #tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } @media (min-width: 1180px) { #tiles { grid-template-columns: repeat(6, 1fr); } } @media (max-width: 560px) { #tiles { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
   .tile, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
   .tile { padding: 12px 14px; }
   .tile .k { color: var(--text2); font-size: 13px; }
@@ -56,50 +56,82 @@
   .meter i { display: block; height: 100%; background: var(--stock); border-radius: 4px; }
   #tip { position: fixed; z-index: 9; pointer-events: none; background: #120f0d; border: 1px solid #5a4a3f; border-radius: 4px; padding: 6px 9px; font-size: 12px; max-width: 260px; display: none; }
   #tip b { display: block; } #tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  h2 { scroll-margin-top: 48px; } h2 small { margin-left: 8px; font-size: 13px; font-weight: normal; color: var(--text2); }
+  nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 2px; overflow-x: auto; padding: 6px 14px; background: #211b17; border-bottom: 1px solid var(--line); }
+  nav a { flex: none; padding: 4px 11px; border-radius: 4px; color: var(--text2); text-decoration: none; font-size: 13px; } nav a:hover { background: #2e2621; color: var(--text); }
+  #sum { margin-bottom: 12px; } #sum .say { margin: 0 0 10px; font-size: 16px; color: var(--text); }
+  #sig { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 18px; }
+  .sig { border-top: 3px solid #5a4a3f; padding-top: 7px; } .sig.l0 { border-color: #0aac23; } .sig.l1 { border-color: #fbb315; } .sig.l2 { border-color: #dc3c3d; }
+  .sig .n { display: flex; justify-content: space-between; font-weight: 600; } .sig .n i { font-style: normal; } .sig.l0 .n i b { color: #0aac23; } .sig.l1 .n i b { color: #fbb315; } .sig.l2 .n i b { color: #f1686a; }
+  .sig .d { color: var(--text2); font-size: 12px; } .wait { padding: 26px 8px; text-align: center; color: var(--text2); }
   .how { margin-top: 28px; color: var(--text2); font-size: 13px; } .how summary { cursor: pointer; color: var(--text); } .how li { margin: 3px 0; }
   @media (max-width: 860px) { .card, .w7, .w5, .w4 { grid-column: span 12; } main { padding: 12px 12px 32px; } header { padding: 10px 12px; } header a { margin-left: 0; } }
 </style>
 </head>
 <body>
-<header><h1>메뚜기섭 경제</h1><span id="asof">불러오는 중</span><a href="../">주식 차트 보기</a></header>
+<header><h1>메뚜기섭 경제 통계</h1><span id="asof">불러오는 중</span><a href="../">주식 차트 보기</a></header>
+<nav aria-label="주제"><a href="#a1">경기</a><a href="#a2">물가</a><a href="#a3">통화</a><a href="#a4">가계</a><a href="#a5">상점 살림</a><a href="#a6">주식</a><a href="#a7">사람</a></nav>
 <main>
+  <section class="card" id="sum"><p class="say" id="say"></p><div id="sig"></div></section>
   <div id="tiles"></div>
-  <h2>돈이 늘고 있나</h2>
+  <h2 id="a1">경기<small>얼마나 벌고 쓰나</small></h2>
   <div class="row">
     <section class="card w7" id="flow"></section>
-    <section class="card w5" id="total"></section>
+    <section class="card w5" id="wage"></section>
     <section class="card w7" id="source"></section>
-    <section class="card w5" id="rate"></section>
+    <section class="card w5" id="percap"></section>
   </div>
-  <div id="fundbox" hidden>
-  <h2>상점이 가진 돈</h2>
+  <h2 id="a2">물가<small>물건이 얼마나 비싼가</small></h2>
   <div class="row">
-    <section class="card w7" id="fund"></section>
-    <section class="card w5" id="fundrate"></section>
+    <section class="card w7" id="buy"></section>
+    <section class="card w5" id="cpi"></section>
   </div>
+  <h2 id="a3">통화<small>돈이 얼마나 있고 얼마나 도나</small></h2>
+  <div class="row">
+    <section class="card w4" id="total"></section>
+    <section class="card w4" id="rate"></section>
+    <section class="card w4" id="velocity"></section>
   </div>
-  <h2>돈이 누구에게 있나</h2>
+  <h2 id="a4">가계<small>돈이 누구에게 있나</small></h2>
   <div class="row">
     <section class="card w7" id="wealth"></section>
-    <section class="card w5" id="moved"></section>
+    <section class="card w5" id="lorenz"></section>
   </div>
-  <h2>주식</h2>
+  <div id="fundbox" hidden>
+  <h2 id="a5">상점 살림<small>상점이 돈을 얼마나 갖고 있나</small></h2>
   <div class="row">
+    <section class="card" id="versus"></section>
+    <section class="card" id="budget"></section>
+    <section class="card" id="fund"></section>
+    <section class="card" id="fundrate"></section>
+  </div>
+  </div>
+  <h2 id="a6">주식</h2>
+  <div class="row">
+    <section class="card w7" id="index"></section>
+    <section class="card w5" id="turnover"></section>
     <section class="card w12" id="price"></section>
     <section class="card" id="pnl"></section>
     <section class="card" id="exp"></section>
   </div>
-  <h2>유저</h2>
+  <h2 id="a7">사람</h2>
   <div class="row">
     <section class="card w4" id="feature"></section>
     <section class="card w4" id="visit"></section>
     <section class="card w4" id="trader"></section>
   </div>
   <details class="how"><summary>숫자를 세는 법</summary><ul>
-    <li>12월 21일 03:10에 상점 돈을 초기화한 뒤의 기록입니다. 주식은 그때 초기화하지 않았습니다.</li>
-    <li>생긴 돈과 없어진 돈은 낚시, 프린터 같은 출처마다 번 돈에서 쓴 돈을 뺀 뒤 더한 값입니다. 떨어뜨렸다가 다시 주운 돈은 들어가지 않습니다.</li>
+    <li>12월 21일 03:10에 유저들 돈을 초기화한 뒤의 기록입니다. 주식은 그때 초기화하지 않았습니다.</li>
+    <li>소득은 낚시·보약·프린터·금속 탐지기로 번 돈에서 재료값을 빼고, 출석·접속·킬 보상을 더한 값입니다. 소비는 해금, 펫, 라디오, 물건에 쓴 돈입니다. 주식, 포커, 복권, 관리자가 넣고 뺀 돈은 둘 다 아닙니다.</li>
+    <li>시간당 버는 돈은 하루 소득을 모두의 접속 시간으로 나눈 평균입니다. 접속 시간은 들어온 때부터 나간 때까지라 가만히 있던 시간도 들어갑니다.</li>
+    <li>물가지수는 해금, 프린터, 보약 재료, 물건 값을 많이 쓰는 묶음일수록 크게 쳐서 더한 것입니다. 12월 25일이 100입니다.</li>
+    <li>서버가 튕긴 맵은 돈 기록이 남지 않아서 해금이나 관리자 지급 같은 큰 거래만 셌습니다.</li>
+    <li>유통 속도는 하루 동안 쓰이거나 오간 돈을 유저들이 가진 돈으로 나눈 값입니다. 0.4면 가진 돈의 40%만큼 움직였다는 뜻입니다.</li>
+    <li>지니계수는 0이면 모두 똑같이 가진 것이고 1이면 한 사람이 다 가진 것입니다. 돈이 1원이라도 있는 사람만 셌습니다.</li>
+    <li>종합주가지수는 모든 종목의 시총이 처음의 몇 배인지를 1,000에서 시작해 이어 계산한 것입니다.</li>
+    <li>좋음, 주의, 위험을 가르는 기준은 이 사이트가 정한 값입니다. 기록이 짧아서 앞날 예측은 하지 않습니다.</li>
     <li>맵이 끝날 때 남는 기록으로 세므로, 지금 하고 있는 맵과 서버가 튕긴 맵은 빠집니다.</li>
-    <li>상점 자산은 사람들이 상점에서 쓴 돈이 쌓인 것이고, 상점이 주는 돈은 거기서 나갑니다. 매일 자정에 20만 원이 새로 들어옵니다. 위의 상점 돈 총액(유저가 가진 돈)에는 들어가지 않습니다.</li>
+    <li>상점이 가진 돈은 사람들이 상점에서 쓴 돈이 쌓인 것이고, 상점이 주는 돈은 거기서 나갑니다. 매일 자정에 20만 원이 새로 들어옵니다. 유저들이 가진 돈에는 들어가지 않습니다.</li>
     <li>하루 끝 총액은 지금 총액에서 그 뒤의 변화를 거꾸로 뺀 추정값입니다.</li>
     <li>시총은 발행된 주식 전부의 값이고, 그중 유저가 가진 만큼만 경제 규모에 넣었습니다.</li>
     <li>유저 수는 채팅 명령을 쳐 본 사람 기준이라, 메뉴로만 들어간 사람은 빠집니다. 이름과 채팅은 싣지 않습니다.</li>
@@ -109,7 +141,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); }, C = {};
-  ['made', 'gone', 'people', 'money', 'stock'].forEach(function (k) { C[k] = getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim(); });
+  ['made', 'gone', 'people', 'money', 'stock', 'shop'].forEach(function (k) { C[k] = getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim(); });
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
   function won(n) {
@@ -168,7 +200,7 @@
     var L = 12 + Math.max.apply(0, T.map(function (t) { return o.axis(t).length; })) * 7.5, top = 20, bot = 24, lo = T[0], hi = T[T.length - 1];
     var y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); }, band = (W - L) / o.x.length, bw = Math.min(24, (band * 0.7 - 2 * (o.s.length - 1)) / o.s.length), out = '';
     T.forEach(function (t) { out += '<line class="' + (t === 0 ? 'z' : 'g') + '" x1="' + L + '" x2="' + W + '" y1="' + y(t) + '" y2="' + y(t) + '"/><text x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + o.axis(t) + '</text>'; });
-    if (o.ref) { out += '<line class="ref" x1="' + L + '" x2="' + W + '" y1="' + y(o.ref.v) + '" y2="' + y(o.ref.v) + '"/><text x="' + W + '" y="' + (y(o.ref.v) - 6) + '" text-anchor="end">' + o.ref.name + '</text>'; }
+    if (o.ref) { out += '<line class="ref" x1="' + L + '" x2="' + W + '" y1="' + y(o.ref.v) + '" y2="' + y(o.ref.v) + '"/>'; }
     var every = Math.ceil(o.x.length * (o.xw || 38) / (W - L));
     o.x.forEach(function (n, i) {
       var cx = L + band * (i + 0.5), x0 = cx - (bw * o.s.length + 2 * (o.s.length - 1)) / 2, tipHtml = '<b>' + esc(o.tip ? o.tip[i] : n) + '</b>';
@@ -206,6 +238,7 @@
     var x = function (t) { return L + (t - a) / (b - a || 1) * (W - L - R); }, xr = o.end ? W - R + 6 : W, y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); }, out = '';
     T.forEach(function (t) { out += '<line class="g" x1="' + L + '" x2="' + xr + '" y1="' + y(t) + '" y2="' + y(t) + '"/><text x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + o.axis(t) + '</text>'; });
     if (o.base != null) { out += '<line class="ref" x1="' + L + '" x2="' + xr + '" y1="' + y(o.base) + '" y2="' + y(o.base) + '"/>'; }
+    if (o.diag) { out += '<line class="ref" x1="' + x(a) + '" y1="' + y(0) + '" x2="' + x(b) + '" y2="' + y(1) + '"/>'; }
     var d = o.pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); }).join('');
     if (o.zero) { out += '<path fill="' + o.color + '" opacity=".1" d="' + d + 'L' + x(b) + ' ' + y(lo) + 'L' + x(a) + ' ' + y(lo) + 'z"/>'; }
     out += '<path fill="none" stroke="' + o.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="' + d + '"/>';
@@ -221,35 +254,56 @@
 
   function build(D) {
     var N = D.now, days = D.days, full = days.filter(function (d) { return !d.part; }), last = full[full.length - 1], size = N.cash + N.stock;
-    var grow = function (d) { return d.net / (d.end - d.net); }, man = function (v) { return v === 0 ? '0' : num(v / 10000) + '만'; }, name = function (d) { return day(d.d) + (d.part ? ' (진행 중)' : ''); };
-    var trader = N.trader, label = days.map(function (d) { return day(d.d); }), tipDay = days.map(name);
+    var admin = function (d) { return d.src['관리자'] || 0; }, grow = function (d) { return d.net / (d.end - d.net); }, man = function (v) { return v === 0 ? '0' : num(v / 10000) + '만'; }, name = function (d) { return day(d.d) + (d.part ? ' (진행 중)' : ''); };
+    var trader = N.trader, label = days.map(function (d) { return day(d.d); }), tipDay = days.map(name), by = {}; D.use.days.forEach(function (u) { by[u.d] = u; });
+    var after = days.slice(1), afterX = after.map(function (d) { return day(d.d); }), afterT = after.map(name), prev = full[full.length - 2];
+    var wage = function (d) { var u = by[d.d]; return u && u.hours ? d.income / u.hours : 0; }, percap = function (d) { var u = by[d.d]; return u && u.visit ? d.income / u.visit : 0; };
+    var speed = function (d) { return (d.used + d.moved) / d.end; }, diff = function (a, b) { var v = a / b - 1; return (v >= 0 ? '+' : '') + pct(v, Math.abs(v) < 0.1 ? 1 : 0); };
+    var kday = function (t) { return day(new Date(t * 1000 + 324e5).toISOString().slice(0, 10)); }, hm = function (t) { return new Date(t * 1000).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }); };
+    function dayTicks(a, b) { /* 자정마다 날짜, 하루가 안 되면 처음과 끝 시각 */
+      var m = []; for (var t = Math.ceil((a + 32400) / 86400) * 86400 - 32400; t < b; t += 86400) { m.push(t); }
+      return m.length < 2 ? [[a, kday(a) + ' ' + hm(a), 'start'], [b, hm(b), 'end']] : m.filter(function (t, i) { return (m.length - 1 - i) % Math.ceil(m.length / 6) === 0; }).map(function (t) { return [t, kday(t)]; });
+    }
     $('asof').textContent = when(N.t) + ' 기준, 돈의 흐름은 ' + when(D.flowTo) + '까지';
+
+    var LV = [['✓', '좋음'], ['!', '주의'], ['✕', '위험']], S = D.signals.list, cnt = [0, 0, 0], worst = null;
+    S.forEach(function (g) { if (g[1] !== null) { cnt[g[1]]++; if (!worst || g[1] > worst[1]) { worst = g; } } });
+    $('say').textContent = '다섯 가지 중 ' + LV.map(function (l, i) { return cnt[i] ? l[1] + ' ' + cnt[i] + '개' : ''; }).filter(Boolean).join(', ') + '입니다. ' + (worst[1] ? '지금 살펴볼 것은 ' + S.filter(function (g) { return g[1] === worst[1]; }).map(function (g) { return g[0] + '(' + g[2] + ')'; }).join(', ') + '입니다.' : '지금은 크게 걱정할 것이 없습니다.');
+    $('sig').innerHTML = S.map(function (g) { return '<div class="sig l' + g[1] + '"><div class="n"><span>' + g[0] + ' ' + g[2] + '</span><i>' + (g[1] === null ? '자료 쌓는 중' : '<b>' + LV[g[1]][0] + '</b> ' + LV[g[1]][1]) + '</i></div><div class="d">' + esc(g[3]) + '</div></div>'; }).join('');
+
+    var IX = D.index, ago = IX.filter(function (p) { return p[0] <= IX[IX.length - 1][0] - 86400; }).pop() || IX[0], lastName = day(last.d);
     $('tiles').innerHTML = [
-      ['경제 규모', won(size), '상점 ' + man(N.cash) + ', 주식 ' + man(N.stock)],
-      ['하루 증가율', (grow(last) > 0 ? '+' : '') + pct(grow(last)), day(last.d) + ' 하루, 목표는 5% 아래'],
-      ['없어진 돈 비율', pct(last.gone / last.made), day(last.d) + '에 생긴 돈 중'],
-      ['가운데 사람의 돈', won(N.median), num(N.people) + '명을 줄 세웠을 때'],
-      ['상위 10명이 가진 돈', pct(N.top10), '상점 돈 전체 중'],
-      ['주식 쓰는 사람', pct(trader / N.week), '7일 접속 ' + num(N.week) + '명 중 ' + trader + '명']
+      ['유저들이 가진 돈', won(N.cash), lastName + ' 끝보다 ' + diff(N.cash, last.end)],
+      ['한 사람이 하루에 번 돈', won(percap(last)), lastName + ', 전날보다 ' + diff(percap(last), percap(prev))],
+      ['한 시간에 버는 돈', won(wage(last)), lastName + ', 전날보다 ' + diff(wage(last), wage(prev))],
+      ['물가지수', N.cpi.toFixed(1), day(D.cpi.line[0][0]) + ' 값이 100'],
+      ['종합주가지수', num(N.index), '하루 전보다 ' + diff(N.index, ago[1])],
+      ['가운데 사람의 돈', won(N.median), num(N.people) + '명을 줄 세웠을 때']
     ].map(function (t) { return '<div class="tile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="s">' + t[2] + '</div></div>'; }).join('');
 
     card('flow', {
-      title: '하루에 생긴 돈과 없어진 돈', note: '두 막대의 높이가 비슷해야 물가가 안정됩니다. ' + (days[days.length - 1].part ? label[label.length - 1] + '은 진행 중입니다.' : ''), legend: [[C.made, '생긴 돈'], [C.gone, '없어진 돈']],
+      title: '하루 소득과 소비', note: '번 돈보다 덜 쓰면 남은 만큼 유저들 돈이 불어납니다. ' + (days[days.length - 1].part ? label[label.length - 1] + '은 진행 중입니다.' : ''), legend: [[C.made, '소득 (번 돈)'], [C.gone, '소비 (쓴 돈)']],
       draw: function (b, W) {
-        columns(b, W, { x: label, tip: tipDay, s: [{ name: '생긴 돈', color: C.made, v: days.map(function (d) { return d.made; }) }, { name: '없어진 돈', color: C.gone, v: days.map(function (d) { return d.gone; }) }],
-          fmt: won, short: man, axis: man, label: function () { return days.length < 8; }, more: function (i) { return '<div>남은 돈 ' + plus(days[i].net) + '</div>'; } });
+        columns(b, W, { x: label, tip: tipDay, s: [{ name: '소득', color: C.made, v: days.map(function (d) { return d.income; }) }, { name: '소비', color: C.gone, v: days.map(function (d) { return d.spend; }) }],
+          fmt: won, short: man, axis: man, label: function () { return days.length < 8; }, more: function (i) { return '<div>남긴 돈 ' + plus(days[i].income - days[i].spend) + '</div>'; } });
       },
-      table: function () { return [['날짜', '생긴 돈', '없어진 돈', '남은 돈', '끝난 맵']].concat(days.map(function (d) { return [name(d), num(d.made), num(d.gone), num(d.net), d.maps]; })); }
+      table: function () { return [['날짜', '소득', '소비', '남긴 돈', '그 밖(주식·포커·관리자)', '유저 돈 변화']].concat(days.map(function (d) { return [name(d), num(d.income), num(d.spend), num(d.income - d.spend), num(d.net - d.income + d.spend), num(d.net)]; })); }
     });
+    function perDay(id, title, note, f, fmt, color, more) {
+      card(id, { title: title, note: note, draw: function (b, W) { columns(b, W, { x: afterX, tip: afterT, s: [{ name: title, color: color, v: after.map(f) }], fmt: fmt, axis: fmt, label: function () { return after.length < 9; }, more: more && function (i) { return '<div>' + more(after[i]) + '</div>'; } }); },
+        table: function () { return [['날짜', title]].concat(after.map(function (d) { return [name(d), fmt(f(d))]; })); } });
+    }
+    perDay('wage', '한 시간에 버는 돈', '접속한 시간으로 나눈 평균입니다. 많이 버는 몇 명이 평균을 올립니다.', wage, won, C.made, function (d) { return '모두 합쳐 ' + num(by[d.d].hours) + '시간 접속'; });
+    perDay('percap', '한 사람이 하루에 번 돈', '하루 소득을 그날 온 사람 수로 나눴습니다.', percap, won, C.made, function (d) { return num(by[d.d].visit) + '명 접속'; });
     var pts = [[D.reset, days[0].end - days[0].net]].concat(full.map(function (d) { return [Date.parse(d.d + 'T24:00:00+09:00') / 1000 || Date.parse(d.d + 'T00:00:00+09:00') / 1000 + 86400, d.end]; })), lastT = pts[pts.length - 1][0];
     D.history.forEach(function (h) { if (h.t > lastT) { pts.push([h.t, h.cash, 1]); } });
     card('total', {
-      title: '상점 돈 총액', note: '하루 끝 값은 추정, 오늘 값은 실제로 잰 것입니다.',
+      title: '통화량 (유저들이 가진 돈)', note: '주식은 뺐습니다. 하루 끝 값은 추정, 오늘 값은 실제로 잰 것입니다.',
       draw: function (b, W) {
         b.innerHTML = line(W, { h: 244, pts: pts, color: C.money, zero: true, dots: pts.length < 40, axis: man, end: man(N.cash), xt: days.filter(function (d, i) { return (days.length - 1 - i) % Math.ceil(days.length / 6) === 0; }).map(function (d) { return [Math.max(D.reset, Date.parse(d.d + 'T00:00:00+09:00') / 1000), day(d.d), 'start']; }),
           tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.money, p[2] ? '잰 값' : '추정', won(p[1])); } });
       },
-      table: function () { return [['시각', '상점 돈', '방법']].concat(pts.map(function (p) { return [when(p[0]), num(p[1]), p[2] ? '잰 값' : '추정']; })); }
+      table: function () { return [['시각', '유저들이 가진 돈', '방법']].concat(pts.map(function (p) { return [when(p[0]), num(p[1]), p[2] ? '잰 값' : '추정']; })); }
     });
     var pick = 'all';
     function sources() {
@@ -263,31 +317,39 @@
       table: function () { return [['출처', '남은 돈']].concat(sources().map(function (r) { return [r[0], num(r[1])]; })); }
     });
     src.el.querySelector('select').onchange = function () { pick = this.value; src.draw(); };
-    var after = days.slice(1);
     card('rate', {
-      title: '하루 증가율', note: '상점 돈이 하루 사이 몇 % 늘었는지입니다. 초기화한 첫날은 뺐습니다.',
+      title: '하루 증가율', note: '유저들 돈이 하루 사이 늘거나 준 비율입니다. 점선(5%)보다 아래가 좋습니다.',
       draw: function (b, W) {
-        columns(b, W, { h: 260, x: after.map(function (d) { return day(d.d); }), tip: after.map(name), s: [{ name: '증가율', color: C.money, v: after.map(grow) }], fmt: function (v) { return pct(v, 1); }, short: function (v) { return pct(v); }, axis: function (v) { return pct(v); },
-          label: function () { return after.length < 12; }, ref: { v: 0.05, name: '목표 5%' }, more: function (i) { return '<div>' + plus(after[i].net) + '</div>'; } });
+        columns(b, W, { h: 244, x: afterX, tip: afterT, s: [{ name: '증가율', color: C.money, v: after.map(grow) }], fmt: function (v) { return pct(v, 1); }, short: function (v) { return pct(v); }, axis: function (v) { return pct(v); },
+          label: function () { return after.length < 12; }, ref: { v: 0.05 }, more: function (i) { return '<div>' + plus(after[i].net) + (admin(after[i]) ? ' (관리자 ' + plus(admin(after[i])) + ')' : '') + '</div>'; } });
       },
-      table: function () { return [['날짜', '증가율', '늘어난 돈']].concat(after.map(function (d) { return [name(d), pct(grow(d), 1), num(d.net)]; })); }
+      table: function () { return [['날짜', '증가율', '늘어난 돈', '그중 관리자']].concat(after.map(function (d) { return [name(d), pct(grow(d), 1), num(d.net), num(admin(d))]; })); }
     });
     if (D.fund) {
       $('fundbox').hidden = false;
-      var F = D.fund.pts, f0 = F[0], f1 = F[F.length - 1], hm = function (t) { return new Date(t * 1000).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }); }, marks = [];
-      for (var mt = Math.ceil((f0[0] + 32400) / 86400) * 86400 - 32400; mt < f1[0]; mt += 86400) { marks.push(mt); }
-      var fx = marks.length < 2 ? [[f0[0], day(new Date(f0[0] * 1000 + 324e5).toISOString().slice(0, 10)) + ' ' + hm(f0[0]), 'start'], [f1[0], hm(f1[0]), 'end']]
-        : marks.filter(function (t, i) { return (marks.length - 1 - i) % Math.ceil(marks.length / 6) === 0; }).map(function (t) { return [t, day(new Date(t * 1000 + 324e5).toISOString().slice(0, 10))]; });
+      var F = D.fund.pts, f0 = F[0], f1 = F[F.length - 1], fx = dayTicks(f0[0], f1[0]);
       var steps = []; F.forEach(function (p, i) { if (i) { steps.push([p[0] - 1, F[i - 1][2] / 100]); } steps.push([p[0], p[2] / 100]); });
-      var ftab = function () { return [['맵이 시작한 때', '상점 자산', '사 주는 값']].concat(F.slice().reverse().map(function (p) { return [when(p[0]), num(p[1]), p[2] + '%']; })); };
+      var ftab = function () { return [['맵이 시작한 때', '상점이 가진 돈', '사 주는 값']].concat(F.slice().reverse().map(function (p) { return [when(p[0]), num(p[1]), p[2] + '%']; })); };
+      var vs = days.filter(function (d) { return d.d >= Object.keys(D.fund.ends).sort()[0]; }), had = 0, shopEnd = vs.map(function (d) { return had = d.part ? D.fund.now : D.fund.ends[d.d] || had; }), share = D.fund.now / (D.fund.now + N.cash);
+      card('versus', {
+        title: '유저 돈과 상점 돈 비교', note: '지금 유저들이 ' + won(N.cash) + ', 상점이 ' + won(D.fund.now) + '을 가졌습니다. 둘을 합친 돈의 ' + pct(share) + '가 상점에 있습니다.', legend: [[C.money, '유저들이 가진 돈'], [C.shop, '상점이 가진 돈']],
+        draw: function (b, W) { columns(b, W, { h: 200, x: vs.map(function (d) { return day(d.d); }), tip: vs.map(name), s: [{ name: '유저들', color: C.money, v: vs.map(function (d) { return d.end; }) }, { name: '상점', color: C.shop, v: shopEnd }], fmt: won, short: man, axis: man, label: function () { return vs.length < 5; } }); },
+        table: function () { return [['날짜', '유저들이 가진 돈', '상점이 가진 돈']].concat(vs.map(function (d, i) { return [name(d), num(d.end), num(shopEnd[i])]; })); }
+      });
+      var bd = Object.keys(D.fund.daily).sort(), bv = function (k) { return bd.map(function (d) { return D.fund.daily[d][k]; }); };
+      card('budget', {
+        title: '상점에 들어온 돈과 나간 돈', note: '들어온 돈은 유저들이 상점에서 쓴 돈, 나간 돈은 물건값과 보상입니다. 매일 자정에 20만 원이 따로 들어옵니다.', legend: [[C.made, '들어온 돈'], [C.gone, '나간 돈']],
+        draw: function (b, W) { columns(b, W, { h: 200, x: bd.map(day), s: [{ name: '들어온 돈', color: C.made, v: bv(0) }, { name: '나간 돈', color: C.gone, v: bv(1) }], fmt: won, short: man, axis: man, label: function () { return bd.length < 8; }, more: function (i) { return '<div>' + (bv(0)[i] >= bv(1)[i] ? '흑자 ' : '적자 ') + won(Math.abs(bv(0)[i] - bv(1)[i])) + '</div>'; } }); },
+        table: function () { return [['날짜', '들어온 돈', '나간 돈', '차이']].concat(bd.map(function (d, i) { return [day(d), num(bv(0)[i]), num(bv(1)[i]), num(bv(0)[i] - bv(1)[i])]; })); }
+      });
       card('fund', {
-        title: '상점 자산', note: '상점에서 쓴 돈이 쌓이고, 상점이 주는 돈이 나갑니다.' + (D.fund.day ? ' ' + day(new Date(D.fund.day.t * 1000 + 324e5).toISOString().slice(0, 10)) + '에 ' + won(D.fund.day['in']) + ' 들어오고 ' + won(D.fund.day.out) + ' 나갔습니다.' : ''),
-        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: F, color: C.money, zero: true, dots: F.length < 40, axis: man, end: man(f1[1]), xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.money, '자산', won(p[1])); } }); },
+        title: '상점이 가진 돈', note: '맵이 바뀔 때마다 잰 값입니다.',
+        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: F, color: C.shop, zero: true, dots: F.length < 40, axis: man, end: man(f1[1]), xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.shop, '상점', won(p[1])); } }); },
         table: ftab
       });
       card('fundrate', {
-        title: '낚시·보약·프린터를 사 주는 값', note: '자산이 많으면 비싸게, 적으면 싸게 사 줍니다. 70~110% 사이에서 맵이 바뀔 때만 움직입니다.',
-        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: steps, color: C.made, base: 1, ticks: [0.7, 0.8, 0.9, 1, 1.1], axis: function (v) { return pct(v); }, end: f1[2] + '%', xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.made, '사 주는 값', pct(p[1])); } }); },
+        title: '낚시·보약·프린터를 사 주는 값', note: '상점 돈이 많으면 비싸게, 적으면 싸게 사 줍니다. 70~110% 사이에서 맵이 바뀔 때만 움직입니다.',
+        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: steps, color: C.shop, base: 1, ticks: [0.7, 0.8, 0.9, 1, 1.1], axis: function (v) { return pct(v); }, end: f1[2] + '%', xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.shop, '사 주는 값', pct(p[1])); } }); },
         table: ftab
       });
     }
@@ -300,10 +362,44 @@
       },
       table: function () { return [['가진 돈', '사람', '돈']].concat(D.wealth.map(function (w) { return [w[0], w[1] + '명', num(w[2])]; })); }
     });
-    card('moved', {
-      title: '유저끼리 오간 돈', note: '바닥에 떨어뜨리거나 송금한 돈입니다. 적으면 돈이 돌지 않는 것입니다.',
-      draw: function (b, W) { columns(b, W, { h: 244, x: label, tip: tipDay, s: [{ name: '오간 돈', color: C.money, v: days.map(function (d) { return d.moved; }) }], fmt: won, short: man, axis: man, label: function () { return days.length < 12; } }); },
-      table: function () { return [['날짜', '오간 돈']].concat(days.map(function (d) { return [name(d), num(d.moved)]; })); }
+    card('lorenz', {
+      title: '돈이 얼마나 쏠렸나', note: '지니계수 ' + N.gini.toFixed(2) + '. 0이면 똑같이, 1이면 한 사람이 다 가진 것입니다. 점선에 가까울수록 고릅니다.',
+      draw: function (b, W) {
+        b.innerHTML = line(W, { h: 236, pts: D.lorenz.map(function (v, i) { return [i, v]; }), color: C.money, zero: true, diag: true, ticks: [0, 0.25, 0.5, 0.75, 1], axis: function (v) { return pct(v); }, xt: [[0, '적게 가진 사람부터', 'start'], [20, '많이 가진 사람', 'end']],
+          tip: function (p) { return '<b>돈이 적은 쪽 ' + p[0] * 5 + '%의 사람</b>' + tipRow(C.money, '가진 돈', '전체의 ' + pct(p[1], p[1] < 0.1 ? 1 : 0)); } });
+      },
+      table: function () { return [['돈이 적은 쪽부터', '가진 돈']].concat(D.lorenz.map(function (v, i) { return [i * 5 + '%', pct(v, 1)]; })); }
+    });
+    perDay('velocity', '유통 속도', '하루 동안 쓰이거나 오간 돈을 유저들 돈으로 나눴습니다. 낮으면 돈이 잠든 것입니다.', speed, function (v) { return v.toFixed(v < 0.05 ? 0 : 2); }, C.money, function (d) { return '쓴 돈 ' + won(d.used) + ', 사람끼리 ' + won(d.moved); });
+
+    var w1 = wage(last), hours = function (v) { return v < 1 ? num(v * 60) + '분' : (v < 10 ? v.toFixed(1) : num(v)) + '시간'; };
+    card('buy', {
+      title: '몇 시간 벌어야 살 수 있나', note: lastName + '에 한 시간 접속하면 평균 ' + won(w1) + '을 벌었습니다. 보통 사람은 평균보다 적게 벌어서 더 걸립니다.',
+      draw: function (b, W) { rowsChart(b, W, D.cpi.goods.map(function (g) { return [g[0], g[1] / w1, won(g[1]) + ', ' + hours(g[1] / w1)]; }), { fmt: hours, color: function () { return C.gone; } }); },
+      table: function () { return [['물건', '값', '걸리는 시간']].concat(D.cpi.goods.map(function (g) { return [g[0], num(g[1]), hours(g[1] / w1)]; })); }
+    });
+    var CL = D.cpi.line, CG = Object.keys(D.cpi.weight);
+    card('cpi', {
+      title: '물가지수', note: day(CL[0][0]) + '의 물건 값을 100으로 놓았습니다.',
+      draw: function (b, W) {
+        if (CL.length < 2) { b.innerHTML = '<div class="wait">오늘부터 가격표를 날마다 저장합니다.<br>내일부터 선이 그려집니다.</div>'; return; }
+        var cp = CL.map(function (c) { return [Date.parse(c[0] + 'T12:00:00+09:00') / 1000, c[1]]; });
+        b.innerHTML = line(W, { h: 200, pts: cp, color: C.gone, base: 100, dots: cp.length < 40, axis: function (v) { return String(v); }, end: N.cpi.toFixed(1), xt: cp.filter(function (p, i) { return (cp.length - 1 - i) % Math.ceil(cp.length / 6) === 0; }).map(function (p) { return [p[0], kday(p[0])]; }),
+          tip: function (p, i) { return '<b>' + kday(p[0]) + '</b>' + tipRow(C.gone, '물가지수', p[1].toFixed(1)) + CG.map(function (g) { return '<div>' + g + ' ' + CL[i][2][g].toFixed(1) + '</div>'; }).join(''); } });
+      },
+      table: function () { return [['날짜', '전체'].concat(CG.map(function (g) { return g + ' (' + pct(D.cpi.weight[g]) + ')'; }))].concat(CL.map(function (c) { return [day(c[0]), c[1].toFixed(1)].concat(CG.map(function (g) { return c[2][g].toFixed(1); })); })); }
+    });
+
+    card('index', {
+      title: '메뚜기 종합주가지수', note: '여섯 종목을 시총만큼 섞은 지수입니다. ' + kday(IX[0][0]) + '이 1,000이고 점선이 그 자리입니다.',
+      draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: IX, color: C.stock, base: 1000, axis: num, end: num(N.index), xt: dayTicks(IX[0][0], IX[IX.length - 1][0]), tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, '지수', num(p[1])); } }); },
+      table: function () { return [['시각', '지수']].concat(IX.filter(function (p, i) { return (IX.length - 1 - i) % 6 === 0; }).reverse().map(function (p) { return [when(p[0]), p[1].toFixed(1)]; })); }
+    });
+    var TU = D.use.days.slice(-14);
+    card('turnover', {
+      title: '하루 거래대금', note: '사고판 돈을 모두 더했습니다.',
+      draw: function (b, W) { columns(b, W, { x: TU.map(function (d) { return day(d.d); }), s: [{ name: '거래대금', color: C.stock, v: TU.map(function (d) { return d.money; }) }], fmt: won, short: man, axis: man, label: function (i) { return TU.length < 8 || i > TU.length - 3; }, more: function (i) { return '<div>' + TU[i].trade + '명, ' + TU[i].orders + '번</div>'; } }); },
+      table: function () { return [['날짜', '거래대금', '사람', '거래 수']].concat(TU.map(function (d) { return [day(d.d), num(d.money), d.trade + '명', d.orders]; })); }
     });
 
     var rel = D.stocks.map(function (s) { return s.line.map(function (p) { return [p[0], p[1] / s.base]; }); }), lo = 1, hi = 1;
