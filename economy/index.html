@@ -71,6 +71,13 @@
     <section class="card w7" id="source"></section>
     <section class="card w5" id="rate"></section>
   </div>
+  <div id="fundbox" hidden>
+  <h2>상점이 가진 돈</h2>
+  <div class="row">
+    <section class="card w7" id="fund"></section>
+    <section class="card w5" id="fundrate"></section>
+  </div>
+  </div>
   <h2>돈이 누구에게 있나</h2>
   <div class="row">
     <section class="card w7" id="wealth"></section>
@@ -92,6 +99,7 @@
     <li>12월 21일 03:10에 상점 돈을 초기화한 뒤의 기록입니다. 주식은 그때 초기화하지 않았습니다.</li>
     <li>생긴 돈과 없어진 돈은 낚시, 프린터 같은 출처마다 번 돈에서 쓴 돈을 뺀 뒤 더한 값입니다. 떨어뜨렸다가 다시 주운 돈은 들어가지 않습니다.</li>
     <li>맵이 끝날 때 남는 기록으로 세므로, 지금 하고 있는 맵과 서버가 튕긴 맵은 빠집니다.</li>
+    <li>상점 자산은 사람들이 상점에서 쓴 돈이 쌓인 것이고, 상점이 주는 돈은 거기서 나갑니다. 매일 자정에 20만 원이 새로 들어옵니다. 위의 상점 돈 총액(유저가 가진 돈)에는 들어가지 않습니다.</li>
     <li>하루 끝 총액은 지금 총액에서 그 뒤의 변화를 거꾸로 뺀 추정값입니다.</li>
     <li>시총은 발행된 주식 전부의 값이고, 그중 유저가 가진 만큼만 경제 규모에 넣었습니다.</li>
     <li>유저 수는 채팅 명령을 쳐 본 사람 기준이라, 메뉴로만 들어간 사람은 빠집니다. 이름과 채팅은 싣지 않습니다.</li>
@@ -249,7 +257,7 @@
       return Object.keys(s).map(function (k) { return [k, s[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
     }
     var src = card('source', {
-      title: '돈이 어디서 생기고 없어지나', note: '출처마다 번 돈에서 쓴 돈을 뺀 값입니다.', legend: [[C.made, '돈이 생기는 곳'], [C.gone, '돈이 없어지는 곳']],
+      title: '돈이 어디서 생기고 없어지나', note: '출처마다 번 돈에서 쓴 돈을 뺀 값입니다. 주식은 판 돈에서 산 돈을 뺀 것이라, 사람들의 이익·손해와는 다릅니다.', legend: [[C.made, '돈이 생기는 곳'], [C.gone, '돈이 없어지는 곳']],
       ctl: '<select aria-label="기간"><option value="all">전체 기간</option>' + days.slice().reverse().map(function (d) { return '<option value="' + d.d + '">' + name(d) + '</option>'; }).join('') + '</select>',
       draw: function (b, W) { rowsChart(b, W, sources(), { fmt: plus, color: function (v) { return v >= 0 ? C.made : C.gone; } }); },
       table: function () { return [['출처', '남은 돈']].concat(sources().map(function (r) { return [r[0], num(r[1])]; })); }
@@ -264,6 +272,25 @@
       },
       table: function () { return [['날짜', '증가율', '늘어난 돈']].concat(after.map(function (d) { return [name(d), pct(grow(d), 1), num(d.net)]; })); }
     });
+    if (D.fund) {
+      $('fundbox').hidden = false;
+      var F = D.fund.pts, f0 = F[0], f1 = F[F.length - 1], hm = function (t) { return new Date(t * 1000).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }); }, marks = [];
+      for (var mt = Math.ceil((f0[0] + 32400) / 86400) * 86400 - 32400; mt < f1[0]; mt += 86400) { marks.push(mt); }
+      var fx = marks.length < 2 ? [[f0[0], day(new Date(f0[0] * 1000 + 324e5).toISOString().slice(0, 10)) + ' ' + hm(f0[0]), 'start'], [f1[0], hm(f1[0]), 'end']]
+        : marks.filter(function (t, i) { return (marks.length - 1 - i) % Math.ceil(marks.length / 6) === 0; }).map(function (t) { return [t, day(new Date(t * 1000 + 324e5).toISOString().slice(0, 10))]; });
+      var steps = []; F.forEach(function (p, i) { if (i) { steps.push([p[0] - 1, F[i - 1][2] / 100]); } steps.push([p[0], p[2] / 100]); });
+      var ftab = function () { return [['맵이 시작한 때', '상점 자산', '사 주는 값']].concat(F.slice().reverse().map(function (p) { return [when(p[0]), num(p[1]), p[2] + '%']; })); };
+      card('fund', {
+        title: '상점 자산', note: '상점에서 쓴 돈이 쌓이고, 상점이 주는 돈이 나갑니다.' + (D.fund.day ? ' ' + day(new Date(D.fund.day.t * 1000 + 324e5).toISOString().slice(0, 10)) + '에 ' + won(D.fund.day['in']) + ' 들어오고 ' + won(D.fund.day.out) + ' 나갔습니다.' : ''),
+        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: F, color: C.money, zero: true, dots: F.length < 40, axis: man, end: man(f1[1]), xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.money, '자산', won(p[1])); } }); },
+        table: ftab
+      });
+      card('fundrate', {
+        title: '낚시·보약·프린터를 사 주는 값', note: '자산이 많으면 비싸게, 적으면 싸게 사 줍니다. 70~110% 사이에서 맵이 바뀔 때만 움직입니다.',
+        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: steps, color: C.made, base: 1, ticks: [0.7, 0.8, 0.9, 1, 1.1], axis: function (v) { return pct(v); }, end: f1[2] + '%', xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.made, '사 주는 값', pct(p[1])); } }); },
+        table: ftab
+      });
+    }
     var P = 0, M = 0; D.wealth.forEach(function (w) { P += w[1]; M += w[2]; });
     card('wealth', {
       title: '가진 돈에 따른 사람과 돈의 비율', note: '왼쪽에 사람이, 오른쪽에 돈이 몰릴수록 차이가 큽니다. 주식은 빼고 셌습니다.', legend: [[C.people, '사람 수 비율'], [C.money, '돈 비율']],
@@ -323,7 +350,7 @@
       card(id, { title: title, note: note, draw: function (b, W) { columns(b, W, { h: 190, x: ux, tip: ut, s: [{ name: '사람', color: color, v: v }], fmt: function (n) { return num(n) + '명'; }, short: num, axis: num, label: function (i) { return i === top || i === v.length - 1; } }); },
         table: function () { return [['날짜', '사람']].concat(U.map(function (d, i) { return [ut[i], v[i] + '명']; })); } });
     }
-    daily('visit', '하루에 온 사람', '게임에 한 번이라도 들어온 사람 수입니다.', 'visit', C.people);
+    daily('visit', '하루에 온 사람', '한 사람은 하루에 한 번만 셉니다. 나갔다 다시 들어와도 한 명입니다.', 'visit', C.people);
     daily('trader', '하루에 주식을 거래한 사람', '옆 그림과 눈금이 다르니 숫자를 보세요.', 'trade', C.stock);
 
     var w = innerWidth, timer; addEventListener('resize', function () { if (innerWidth !== w) { w = innerWidth; clearTimeout(timer); timer = setTimeout(function () { cards.forEach(function (f) { f(); }); }, 120); } });
