@@ -63,6 +63,8 @@
   #sig { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 18px; }
   .sig { border-top: 3px solid #5a4a3f; padding-top: 7px; } .sig.l0 { border-color: #0aac23; } .sig.l1 { border-color: #fbb315; } .sig.l2 { border-color: #dc3c3d; }
   .sig .n { display: flex; justify-content: space-between; font-weight: 600; } .sig .n i { font-style: normal; } .sig.l0 .n i b { color: #0aac23; } .sig.l1 .n i b { color: #fbb315; } .sig.l2 .n i b { color: #f1686a; }
+  .sig .do { margin-top: 5px; font-size: 13px; } .sig .do b { color: var(--title); font-weight: 600; margin-right: 5px; }
+  #todo { margin-top: 14px; font-size: 13px; } #todo summary { cursor: pointer; } #todo p { margin: 6px 0; } #todo th, #todo td { white-space: normal; text-align: left; vertical-align: top; } #todo td:first-child { white-space: nowrap; } #todo tr.on td { background: #33291f; } #todo tr.on td:first-child { box-shadow: inset 3px 0 var(--title); padding-left: 9px; }
   .sig .d { color: var(--text2); font-size: 12px; } .wait { padding: 26px 8px; text-align: center; color: var(--text2); }
   .how { margin-top: 28px; color: var(--text2); font-size: 13px; } .how summary { cursor: pointer; color: var(--text); } .how li { margin: 3px 0; }
   @media (max-width: 860px) { .card, .w7, .w5, .w4 { grid-column: span 12; } main { padding: 12px 12px 32px; } header { padding: 10px 12px; } header a { margin-left: 0; } }
@@ -72,7 +74,7 @@
 <header><h1>메뚜기섭 경제 통계</h1><span id="asof">불러오는 중</span><a href="../">주식 차트 보기</a></header>
 <nav aria-label="주제"><a href="#a1">경기</a><a href="#a2">물가</a><a href="#a3">통화</a><a href="#a4">가계</a><a href="#a5">상점 살림</a><a href="#a6">주식</a><a href="#a7">사람</a></nav>
 <main>
-  <section class="card" id="sum"><p class="say" id="say"></p><div id="sig"></div></section>
+  <section class="card" id="sum"><p class="say" id="say"></p><div id="sig"></div><details id="todo" hidden></details></section>
   <div id="tiles"></div>
   <h2 id="a1">경기<small>얼마나 벌고 쓰나</small></h2>
   <div class="row">
@@ -264,12 +266,29 @@
       var m = []; for (var t = Math.ceil((a + 32400) / 86400) * 86400 - 32400; t < b; t += 86400) { m.push(t); }
       return m.length < 2 ? [[a, kday(a) + ' ' + hm(a), 'start'], [b, hm(b), 'end']] : m.filter(function (t, i) { return (m.length - 1 - i) % Math.ceil(m.length / 6) === 0; }).map(function (t) { return [t, kday(t)]; });
     }
-    $('asof').textContent = when(N.t) + ' 기준, 돈의 흐름은 ' + when(D.flowTo) + '까지';
+    $('asof').textContent = (new URLSearchParams(location.search).has('admin') ? '관리자용 · ' : '') + when(N.t) + ' 기준, 돈의 흐름은 ' + when(D.flowTo) + '까지';
 
     var LV = [['✓', '좋음'], ['!', '주의'], ['✕', '위험']], S = D.signals.list, cnt = [0, 0, 0], worst = null;
     S.forEach(function (g) { if (g[1] !== null) { cnt[g[1]]++; if (!worst || g[1] > worst[1]) { worst = g; } } });
     $('say').textContent = '다섯 가지 중 ' + LV.map(function (l, i) { return cnt[i] ? l[1] + ' ' + cnt[i] + '개' : ''; }).filter(Boolean).join(', ') + '입니다. ' + (worst[1] ? '지금 살펴볼 것은 ' + S.filter(function (g) { return g[1] === worst[1]; }).map(function (g) { return g[0] + '(' + g[2] + ')'; }).join(', ') + '입니다.' : '지금은 크게 걱정할 것이 없습니다.');
-    $('sig').innerHTML = S.map(function (g) { return '<div class="sig l' + g[1] + '"><div class="n"><span>' + g[0] + ' ' + g[2] + '</span><i>' + (g[1] === null ? '자료 쌓는 중' : '<b>' + LV[g[1]][0] + '</b> ' + LV[g[1]][1]) + '</i></div><div class="d">' + esc(g[3]) + '</div></div>'; }).join('');
+    /* 할 일은 주소에 ?admin 이 붙었을 때만 보인다(비밀번호가 아니라 유저 화면을 단순하게 두려는 것) */
+    var ADMIN = new URLSearchParams(location.search).has('admin');
+    /* 신호마다 할 일: [신호, 이러면, 이렇게, 지금 값이 이 줄에 드는가]. 값을 바꾸면 economy_site.py 의 signals() 기준과 맞춘다 */
+    var HOW = [
+      ['돈의 양', '하루에 5% 넘게 늘면', '사흘 이어지면 돈 쓸 곳을 늘리고, 그래도 늘면 보상을 10%쯤 줄입니다.', function (v) { return v > 1; }],
+      ['돈의 양', '하루에 3% 넘게 줄면', '관리자가 뺀 돈 때문이면 그대로 둡니다. 아닌데 사흘 이어지면 보상을 10%쯤 올립니다.', function (v) { return v <= 1; }],
+      ['소비', '번 돈의 50%도 안 쓰면', '살 것이 없다는 뜻입니다. 싸고 자주 쓰는 물건을 넣습니다.', function (v) { return v < 85; }],
+      ['소비', '번 돈의 120%보다 많이 쓰면', '모아 둔 돈을 쓰는 중입니다. 사흘 이어지면 보상을 10%쯤 올립니다.', function (v) { return v >= 85; }],
+      ['쏠림', '상위 10명이 50% 넘게 가지면', '돈을 뺏지 않습니다. 부자가 쓸 비싼 꾸미기를 넣습니다.', function () { return true; }],
+      ['물가', '일주일에 5% 넘게 바뀌면', '물건 값을 그만 바꾸고 일주일 지켜봅니다.', function () { return true; }],
+      ['상점 살림', '95% 아래로 내려가면', '상점에서 돈을 쓰게 하는 이벤트를 엽니다. 보상은 늘리지 않습니다.', function () { return true; }]
+    ];
+    function todo(g) { return g[1] ? HOW.filter(function (h) { return h[0] === g[0] && h[3](parseFloat(g[2])); })[0] : null; }
+    var now = S.map(todo);
+    $('todo').hidden = !ADMIN;
+    if (ADMIN) { $('todo').innerHTML = '<summary>이럴 땐 이렇게</summary><p>한 번에 하나만, 10%쯤만 바꾸고 사흘 뒤에 다시 봅니다.' + (now.some(Boolean) ? ' 색칠한 줄이 지금 해당하는 것입니다.' : '') + '</p><div class="tbl"><table><tr><th>신호</th><th>이러면</th><th>이렇게</th></tr>' +
+      HOW.map(function (h) { return '<tr' + (now.indexOf(h) >= 0 ? ' class="on"' : '') + '><td>' + h[0] + '</td><td>' + h[1] + '</td><td>' + h[2] + '</td></tr>'; }).join('') + '</table></div>'; }
+    $('sig').innerHTML = S.map(function (g, i) { return '<div class="sig l' + g[1] + '"><div class="n"><span>' + g[0] + ' ' + g[2] + '</span><i>' + (g[1] === null ? '자료 쌓는 중' : '<b>' + LV[g[1]][0] + '</b> ' + LV[g[1]][1]) + '</i></div><div class="d">' + esc(g[3]) + '</div>' + (ADMIN ? '<div class="do"><b>할 일</b>' + (now[i] ? now[i][2] : g[1] === null ? '자료가 쌓일 때까지 물건 값을 그대로 둡니다.' : '그대로 두면 됩니다.') + '</div>' : '') + '</div>'; }).join('');
 
     var IX = D.index, ago = IX.filter(function (p) { return p[0] <= IX[IX.length - 1][0] - 86400; }).pop() || IX[0], lastName = day(last.d);
     $('tiles').innerHTML = [
