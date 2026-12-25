@@ -367,8 +367,8 @@
         table: ftab
       });
       card('fundrate', {
-        title: '낚시·보약·프린터를 사 주는 값', note: '상점 돈이 많으면 비싸게, 적으면 싸게 사 줍니다. 70~110% 사이에서 맵이 바뀔 때만 움직입니다.',
-        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: steps, color: C.shop, base: 1, ticks: [0.7, 0.8, 0.9, 1, 1.1], axis: function (v) { return pct(v); }, end: f1[2] + '%', xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.shop, '사 주는 값', pct(p[1])); } }); },
+        title: '낚시·보약·프린터를 사 주는 값', note: '상점 돈이 많으면 비싸게, 적으면 싸게 사 줍니다. 95~105% 사이에서 맵이 바뀔 때만 움직입니다(12월 26일 전에는 70~110%).',
+        draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: steps, color: C.shop, base: 1, ticks: [0.9, 0.95, 1, 1.05, 1.1], axis: function (v) { return pct(v); }, end: f1[2] + '%', xt: fx, tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.shop, '사 주는 값', pct(p[1])); } }); },
         table: ftab
       });
     }
