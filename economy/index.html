@@ -446,8 +446,8 @@
     var TU = D.use.days.slice(-14);
     card('turnover', {
       title: '하루 거래대금', note: '사고판 돈을 모두 더했습니다.',
-      draw: function (b, W) { columns(b, W, { x: TU.map(function (d) { return day(d.d); }), s: [{ name: '거래대금', color: C.stock, v: TU.map(function (d) { return d.money; }) }], fmt: won, short: man, axis: man, label: function (i) { return TU.length < 8 || i > TU.length - 3; }, more: function (i) { return '<div>' + TU[i].trade + '명, ' + TU[i].orders + '번</div>'; } }); },
-      table: function () { return [['날짜', '거래대금', '사람', '거래 수']].concat(TU.map(function (d) { return [day(d.d), num(d.money), d.trade + '명', d.orders]; })); }
+      draw: function (b, W) { columns(b, W, { x: TU.map(function (d) { return day(d.d); }), s: [{ name: '거래대금', color: C.stock, v: TU.map(function (d) { return d.money; }) }], fmt: won, short: man, axis: man, label: function (i) { return TU.length < 8 || i > TU.length - 3; }, more: function (i) { return '<div>' + TU[i].trade + '명, ' + TU[i].orders + '번' + (TU[i].save ? ', 지수 모으기 ' + TU[i].save + '명' : '') + '</div>'; } }); },
+      table: function () { return [['날짜', '거래대금', '사람', '거래 수', '지수 모으기']].concat(TU.map(function (d) { return [day(d.d), num(d.money), d.trade + '명', d.orders, (d.save || 0) + '명']; })); }
     });
 
     var rel = D.stocks.map(function (s) { return s.line.map(function (p) { return [p[0], p[1] / s.base]; }); }), lo = 1, hi = 1;
