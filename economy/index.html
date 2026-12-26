@@ -139,7 +139,7 @@
     <li>종합주가지수는 모든 종목의 시총이 처음의 몇 배인지를 1,000에서 시작해 이어 계산한 것입니다.</li>
     <li>좋음, 주의, 위험을 가르는 기준은 이 사이트가 정한 값입니다. 기록이 짧아서 앞날 예측은 하지 않습니다.</li>
     <li>맵이 끝날 때 남는 기록으로 세므로, 지금 하고 있는 맵과 서버가 튕긴 맵은 빠집니다.</li>
-    <li>상점이 가진 돈은 사람들이 상점에서 쓴 돈이 쌓인 것이고, 상점이 주는 돈은 거기서 나갑니다. 매일 자정에 20만 원이 새로 들어옵니다. 유저들이 가진 돈에는 들어가지 않습니다.</li>
+    <li>상점이 가진 돈은 사람들이 상점에서 쓴 돈이 쌓인 것이고, 상점이 주는 돈은 거기서 나갑니다. 매일 자정에 정해진 만큼 새로 들어옵니다. 유저들이 가진 돈에는 들어가지 않습니다.</li>
     <li>하루 끝 총액은 실제로 잰 총액에서 그 뒤의 변화를 거꾸로 뺀 추정값입니다. 지금 하고 있는 맵에서 오간 돈은 맵이 끝난 뒤에 날짜별 기록에 들어갑니다.</li>
     <li>시총은 발행된 주식 전부의 값이고, 그중 유저가 가진 만큼만 경제 규모에 넣었습니다.</li>
     <li>처음 온 사람은 전에 접속한 기록도 지갑도 없던 사람입니다. 12월 21일부터 셉니다.</li>
@@ -371,7 +371,7 @@
       });
       var bd = Object.keys(D.fund.daily).sort(), bv = function (k) { return bd.map(function (d) { return D.fund.daily[d][k]; }); };
       card('budget', {
-        title: '상점에 들어온 돈과 나간 돈', note: '들어온 돈은 유저들이 상점에서 쓴 돈, 나간 돈은 물건값과 보상입니다. 매일 자정에 20만 원이 따로 들어옵니다.', legend: [[C.made, '들어온 돈'], [C.gone, '나간 돈']],
+        title: '상점에 들어온 돈과 나간 돈', note: '들어온 돈은 유저들이 상점에서 쓴 돈, 나간 돈은 물건값과 보상입니다. 매일 자정에 정해진 만큼 따로 들어옵니다.', legend: [[C.made, '들어온 돈'], [C.gone, '나간 돈']],
         draw: function (b, W) { columns(b, W, { h: 200, x: bd.map(day), s: [{ name: '들어온 돈', color: C.made, v: bv(0) }, { name: '나간 돈', color: C.gone, v: bv(1) }], fmt: won, short: man, axis: man, label: function () { return bd.length < 8; }, more: function (i) { return '<div>' + (bv(0)[i] >= bv(1)[i] ? '흑자 ' : '적자 ') + won(Math.abs(bv(0)[i] - bv(1)[i])) + '</div>'; } }); },
         table: function () { return [['날짜', '들어온 돈', '나간 돈', '차이']].concat(bd.map(function (d, i) { return [day(d), num(bv(0)[i]), num(bv(1)[i]), num(bv(0)[i] - bv(1)[i])]; })); }
       });
