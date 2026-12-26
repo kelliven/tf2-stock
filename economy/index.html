@@ -110,8 +110,9 @@
   </div>
   <h2 id="a6">주식</h2>
   <div class="row">
-    <section class="card w7" id="index"></section>
-    <section class="card w5" id="turnover"></section>
+    <section class="card w12" id="index"></section>
+    <section class="card" id="share"></section>
+    <section class="card" id="turnover"></section>
     <section class="card w12" id="price"></section>
     <section class="card" id="pnl"></section>
     <section class="card" id="exp"></section>
@@ -418,6 +419,16 @@
       title: '메뚜기 종합주가지수', note: '여섯 종목을 시총만큼 섞은 지수입니다. ' + kday(IX[0][0]) + '이 1,000이고 점선이 그 자리입니다.',
       draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: IX, color: C.stock, base: 1000, axis: num, end: num(N.index), xt: dayTicks(IX[0][0], IX[IX.length - 1][0]), tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, '지수', num(p[1])); } }); },
       table: function () { return [['시각', '지수']].concat(IX.filter(function (p, i) { return (IX.length - 1 - i) % 6 === 0; }).reverse().map(function (p) { return [when(p[0]), p[1].toFixed(1)]; })); }
+    });
+    /* 날마다 마지막으로 잰 것만. 앞쪽 기록에는 주식 값이 없다 */
+    var SH = D.history.filter(function (h, i, a) { return h.stock != null && (!a[i + 1] || kday(a[i + 1].t) !== kday(h.t)); }), sp = SH.map(function (h) { return [h.t, h.stock / (h.stock + h.cash)]; });
+    card('share', {
+      title: '유저 돈 중 주식에 든 비율', note: '유저들이 가진 현금과 주식을 더한 돈에서 주식이 차지하는 몫입니다. 주식은 그때 주가로 셌습니다.',
+      draw: function (b, W) {
+        b.innerHTML = line(W, { h: 220, pts: sp, color: C.stock, zero: true, dots: sp.length < 40, axis: function (v) { return pct(v); }, end: pct(sp[sp.length - 1][1]), xt: sp.filter(function (p, i) { return (sp.length - 1 - i) % Math.ceil(sp.length / 6) === 0; }).map(function (p) { return [p[0], kday(p[0])]; }),
+          tip: function (p, i) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, '주식에 든 비율', pct(p[1], 1)) + '<div>주식 ' + won(SH[i].stock) + ', 현금 ' + won(SH[i].cash) + '</div>'; } });
+      },
+      table: function () { return [['날짜', '주식 비율', '주식', '현금']].concat(SH.map(function (h, i) { return [kday(h.t), pct(sp[i][1], 1), num(h.stock), num(h.cash)]; }).reverse()); }
     });
     var TU = D.use.days.slice(-14);
     card('turnover', {
