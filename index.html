@@ -215,7 +215,7 @@
     $('head').innerHTML = '<div><div class="sym">' + esc(label(s.symbol)) + '</div><div class="name">' + esc(s.name) + '</div></div>' +
       '<div><div class="price ' + t + '">' + num(s.price, 2) + '</div><div class="chg ' + t + '">' + (diff >= 0 ? '▲ ' : '▼ ') + num(Math.abs(diff), 2) + ' (' + signed(s.changePct, 2) + '%)</div></div>' +
       cell(s.index ? '어제 마감' : '기준가', num(s.dayOpen, 2)) + cell(w + '고가', num(hi, 2), cls(hi - s.dayOpen)) + cell(w + '저가', num(lo, 2), cls(lo - s.dayOpen)) + (s.index ? '' : cell(w + '거래량', num(vol) + '주')) +
-      (s.issued ? cell('시가총액', num(s.price * s.issued) + '원') + cell('남은 주식', num(Math.max(0, s.issued - s.held)) + ' / ' + num(s.issued) + '주') + (s.ownLimit ? cell('1인 한도', num(s.ownLimit) + '주') : '') : '');
+      (s.issued ? (s.fund ? '' : cell('시가총액', num(s.price * s.issued) + '원')) + cell('남은 주식', num(Math.max(0, s.issued - s.held)) + ' / ' + num(s.issued) + '주') + (s.ownLimit ? cell('1인 한도', num(s.ownLimit) + '주') : '') : '');
   }
 
   /* 시장 전체 크기 (플러그인 0.4.0부터) */
@@ -223,7 +223,7 @@
     var cap = 0, held = 0, any = false;
     for (var i = 0; i < d.stocks.length; i++) {
       var s = d.stocks[i];
-      if (s.issued) { any = true; cap += s.price * s.issued; held += s.price * s.held; }
+      if (s.issued) { any = true; cap += s.fund ? 0 : s.price * s.issued; held += s.price * s.held; }   /* ETF는 다른 종목을 담은 것이라 시총에 또 넣지 않는다 */
     }
     if (!any) { $('market').innerHTML = ''; return; }
     var h = '시가총액 합계 <b>' + num(cap) + '원</b> · 사람들이 가진 주식 <b>' + num(held) + '원</b>';
