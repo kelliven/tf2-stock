@@ -238,11 +238,7 @@
     if (!e) { $('earn').innerHTML = ''; return; }
     var now = Math.floor(new Date().getTime() / 1000);
     var day = md(e.ts) === md(now) ? '오늘' : md(e.ts) === md(now + 86400) ? '내일' : md(e.ts) + ' ' + '일월화수목금토'.charAt(new Date(e.ts * 1000).getDay()) + '요일';
-    var hint = e.hint > 0 ? ' · 전망 <span class="up">좋음</span>' : e.hint < 0 ? ' · 전망 <span class="down">나쁨</span>' : '';
-    (e.list || []).forEach(function (x) {
-      hint += ' · ' + esc(x.symbol) + (x.hint > 0 ? ' <span class="up">좋음</span>' : ' <span class="down">나쁨</span>');
-    });
-    $('earn').innerHTML = '다음 실적 발표: <b>' + esc(e.symbol) + '</b> ' + day + ' ' + hm(e.ts) + hint + ' · 좋으면 보유자에게 배당';
+    $('earn').innerHTML = '다음 실적 발표: <b>' + esc(e.symbol) + '</b> ' + day + ' ' + hm(e.ts) + ' · 좋으면 보유자에게 배당';
   }
 
   /* ---------- 차트 ----------
