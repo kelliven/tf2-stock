@@ -136,7 +136,7 @@
     <li>서버가 튕긴 맵은 돈 기록이 남지 않아서 해금이나 관리자 지급 같은 큰 거래만 셌습니다.</li>
     <li>유통 속도는 하루 동안 쓰이거나 오간 돈을 유저들이 가진 돈으로 나눈 값입니다. 0.4면 가진 돈의 40%만큼 움직였다는 뜻입니다.</li>
     <li>지니계수는 0이면 모두 똑같이 가진 것이고 1이면 한 사람이 다 가진 것입니다. 돈이 1원이라도 있는 사람만 셌습니다.</li>
-    <li>메스피는 메뚜기섭의 종합주가지수입니다. 모든 종목의 시총이 처음의 몇 배인지를 1,000에서 시작해 이어 계산한 것입니다.</li>
+    <li>종합주가지수는 모든 종목의 시총이 처음의 몇 배인지를 1,000에서 시작해 이어 계산한 것입니다.</li>
     <li>좋음, 주의, 위험을 가르는 기준은 이 사이트가 정한 값입니다. 기록이 짧아서 앞날 예측은 하지 않습니다.</li>
     <li>맵이 끝날 때 남는 기록으로 세므로, 지금 하고 있는 맵과 서버가 튕긴 맵은 빠집니다.</li>
     <li>상점이 가진 돈은 사람들이 상점에서 쓴 돈이 쌓인 것이고, 상점이 주는 돈은 거기서 나갑니다. 매일 자정에 정해진 만큼 새로 들어옵니다. 유저들이 가진 돈에는 들어가지 않습니다.</li>
@@ -310,7 +310,7 @@
       ['한 사람이 하루에 번 돈', won(percap(last)), lastName + ', 전날보다 ' + diff(percap(last), percap(prev))],
       ['한 시간에 버는 돈', won(wage(last)), lastName + ', 전날보다 ' + diff(wage(last), wage(prev))],
       ['물가지수', N.cpi.toFixed(1), day(D.cpi.line[0][0]) + ' 값이 100'],
-      ['메스피', num(N.index), '하루 전보다 ' + diff(N.index, ago[1])],
+      ['종합주가지수', num(N.index), '하루 전보다 ' + diff(N.index, ago[1])],
       ['가운데 사람의 돈', won(N.median), num(N.people) + '명을 줄 세웠을 때']
     ].map(function (t) { return '<div class="tile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="s">' + t[2] + '</div></div>'; }).join('');
 
@@ -440,9 +440,9 @@
     });
 
     card('index', {
-      title: '메스피', note: '메뚜기섭 종합주가지수입니다. 여섯 종목을 시총만큼 섞었습니다. ' + kday(IX[0][0]) + '이 1,000이고 점선이 그 자리입니다.',
-      draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: IX, color: C.stock, base: 1000, axis: num, end: num(N.index), xt: dayTicks(IX[0][0], IX[IX.length - 1][0]), tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, '메스피', num(p[1])); } }); },
-      table: function () { return [['시각', '메스피']].concat(IX.filter(function (p, i) { return (IX.length - 1 - i) % 6 === 0; }).reverse().map(function (p) { return [when(p[0]), p[1].toFixed(1)]; })); }
+      title: '메뚜기 종합주가지수', note: '여섯 종목을 시총만큼 섞은 지수입니다. ' + kday(IX[0][0]) + '이 1,000이고 점선이 그 자리입니다.',
+      draw: function (b, W) { b.innerHTML = line(W, { h: 220, pts: IX, color: C.stock, base: 1000, axis: num, end: num(N.index), xt: dayTicks(IX[0][0], IX[IX.length - 1][0]), tip: function (p) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, '지수', num(p[1])); } }); },
+      table: function () { return [['시각', '지수']].concat(IX.filter(function (p, i) { return (IX.length - 1 - i) % 6 === 0; }).reverse().map(function (p) { return [when(p[0]), p[1].toFixed(1)]; })); }
     });
     /* 날마다 마지막으로 잰 것만. 앞쪽 기록에는 주식 값이 없다 */
     var SH = D.history.filter(function (h, i, a) { return h.stock != null && (!a[i + 1] || kday(a[i + 1].t) !== kday(h.t)); }), sp = SH.map(function (h) { return [h.t, h.stock / (h.stock + h.cash)]; });
