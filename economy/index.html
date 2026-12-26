@@ -36,6 +36,7 @@
   :focus-visible { outline: 2px solid var(--title); outline-offset: 1px; }
   .ctl { display: flex; gap: 6px; flex: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .nums { display: flex; flex-wrap: wrap; gap: 4px 26px; margin: 2px 0 8px; } .nums span { color: var(--text2); font-size: 12px; } .nums b { display: block; color: var(--text); font-size: 20px; font-weight: 600; line-height: 1.3; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   svg { display: block; width: 100%; overflow: visible; }
   svg text { fill: var(--text2); font-size: 12px; }
@@ -98,6 +99,7 @@
   <div class="row">
     <section class="card w7" id="wealth"></section>
     <section class="card w5" id="lorenz"></section>
+    <section class="card w12" id="own"></section>
     <section class="card w12" id="idle"></section>
   </div>
   <div id="fundbox" hidden>
@@ -180,6 +182,7 @@
   function card(id, o) {
     var el = $(id), table = false;
     el.innerHTML = '<div class="top"><h3>' + o.title + '</h3><div class="ctl">' + (o.ctl || '') + '<button type="button" class="tb" aria-pressed="false">표</button></div></div><p>' + (o.note || '') + '</p>' +
+      (o.nums ? '<div class="nums">' + o.nums.map(function (n) { return '<span>' + n[0] + '<b>' + n[1] + '</b></span>'; }).join('') + '</div>' : '') +
       (o.legend ? '<div class="legend">' + o.legend.map(function (l) { return '<span><i style="background:' + l[0] + '"></i>' + l[1] + '</span>'; }).join('') + '</div>' : '') + '<div class="body"></div>';
     var body = el.querySelector('.body'), btn = el.querySelector('.tb');
     function draw() {
@@ -400,6 +403,14 @@
       },
       table: function () { return [['돈이 적은 쪽부터', '가진 돈']].concat(D.lorenz.map(function (v, i) { return [i * 5 + '%', pct(v, 1)]; })); }
     });
+    if (D.own) {
+      var OW = D.own, OT = OW.top.reduce(function (a, v) { return a + v; }, 0), OR = OW.top.map(function (v, i) { return [i + 1 + '등', v]; }).concat(OW.rest[0] ? [['나머지 ' + OW.rest[0] + '명', OW.rest[1]]] : []);
+      card('own', {
+        title: '주식을 누가 얼마나 가졌나', note: '주식을 가진 ' + (OW.top.length + OW.rest[0]) + '명을 많이 가진 순서로 세웠습니다. 위 ' + OW.top.length + '명이 주식의 ' + pct(OT) + '를 가졌습니다. 현금은 위 10명이 ' + pct(N.top10) + '를 가졌습니다.',
+        draw: function (b, W) { rowsChart(b, W, OR.map(function (r) { return [r[0], r[1], '전체 주식의 ' + pct(r[1], 1) + ', ' + won(r[1] * N.stock)]; }), { fmt: function (v) { return pct(v, 1); }, color: function () { return C.stock; } }); },
+        table: function () { return [['순서', '비율', '금액']].concat(OR.map(function (r) { return [r[0], pct(r[1], 1), won(r[1] * N.stock)]; })); }
+      });
+    } else { $('own').remove(); }
     var ID = D.idle || [], IM = ID.reduce(function (a, r) { return a + r[2]; }, 0);
     if (ID.length) {
       card('idle', {
@@ -435,8 +446,10 @@
     });
     /* 날마다 마지막으로 잰 것만. 앞쪽 기록에는 주식 값이 없다 */
     var SH = D.history.filter(function (h, i, a) { return h.stock != null && (!a[i + 1] || kday(a[i + 1].t) !== kday(h.t)); }), sp = SH.map(function (h) { return [h.t, h.stock / (h.stock + h.cash)]; });
+    var SN = SH[SH.length - 1];
     card('share', {
-      title: '유저 돈 중 주식에 든 비율', note: '유저들이 가진 현금과 주식을 더한 돈에서 주식이 차지하는 몫입니다. 주식은 그때 주가로 셌습니다.',
+      title: '유저 돈 중 주식에 든 비율', note: '유저들이 가진 현금과 주식을 더한 돈에서 주식이 차지하는 몫입니다. 주식은 그때 주가로 셌습니다. 아래 금액은 ' + when(SN.t) + '에 잰 것입니다.',
+      nums: [['주식', won(SN.stock)], ['현금', won(SN.cash)], ['합계', won(SN.stock + SN.cash)]],
       draw: function (b, W) {
         b.innerHTML = line(W, { h: 220, pts: sp, color: C.stock, zero: true, dots: sp.length < 40, axis: function (v) { return pct(v); }, end: pct(sp[sp.length - 1][1]), xt: sp.filter(function (p, i) { return (sp.length - 1 - i) % Math.ceil(sp.length / 6) === 0; }).map(function (p) { return [p[0], kday(p[0])]; }),
           tip: function (p, i) { return '<b>' + when(p[0]) + '</b>' + tipRow(C.stock, '주식에 든 비율', pct(p[1], 1)) + '<div>주식 ' + won(SH[i].stock) + ', 현금 ' + won(SH[i].cash) + '</div>'; } });
