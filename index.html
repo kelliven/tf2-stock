@@ -173,7 +173,7 @@
       if (!state.symbol && d.stocks.length) { state.symbol = d.stocks[0].symbol; }
       if (d.index) {   /* 플러그인 0.8.0부터 */
         loadNews();
-        state.stocks = [{ symbol: 'INDEX', name: '모든 종목', index: true, price: d.index.price, dayOpen: d.index.dayOpen, changePct: d.index.changePct, updated: d.now }].concat(d.stocks);
+        state.stocks = [{ symbol: 'INDEX', name: '종합지수', index: true, price: d.index.price, dayOpen: d.index.dayOpen, changePct: d.index.changePct, updated: d.now }].concat(d.stocks);
       }
       renderList();
       renderHead();
@@ -185,7 +185,7 @@
     });
   }
 
-  function label(sym) { return sym === 'INDEX' ? '종합지수' : sym; }
+  function label(sym) { return sym === 'INDEX' ? '메스피' : sym; }
 
   function renderList() {
     var h = [];
