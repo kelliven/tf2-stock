@@ -10,6 +10,8 @@
   header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #2a221d; border-bottom: 3px solid #cf6a32; }
   header h1 { margin: 0; font-size: 18px; letter-spacing: 1px; color: #f0b27a; }
   #status { color: #a8998a; font-size: 12px; }
+  #admin { margin-left: 14px; padding: 3px 11px; border: 1px solid #f0b27a; border-radius: 4px; color: #f0b27a; font-size: 12px; text-decoration: none; } #admin:hover { background: #3a2e26; }
+  #status:has(+ #admin) { margin-left: auto; }
   #wrap { display: flex; min-height: calc(100vh - 50px); }
   aside { width: 240px; flex: none; background: #231d19; border-right: 1px solid #3a302a; }
   .stock { padding: 10px 14px; border-bottom: 1px solid #332a24; cursor: pointer; }
@@ -121,6 +123,10 @@
   var DATA = window.STOCK_DATA_URL || '';
 
   if (param('motd') === '1') { document.body.className = 'motd'; }
+  /* 관리자 버튼. 게임 안 창과 경제 통계 안에 띄운 차트에서는 안 보인다 */
+  if (window.STOCK_ADMIN_URL && param('motd') !== '1' && window.self === window.top) {
+    var admin = document.createElement('a'); admin.id = 'admin'; admin.href = window.STOCK_ADMIN_URL; admin.textContent = '관리자'; document.querySelector('header').appendChild(admin);
+  }
   if (DATA) { $('tools').getElementsByTagName('button')[0].style.display = 'none'; }
 
   function param(name) {
