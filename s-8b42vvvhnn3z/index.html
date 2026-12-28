@@ -10,7 +10,8 @@
   button { width: 100%; margin-top: 18px; padding: 10px; background: #cf6a32; color: #1b1714; border: 0; border-radius: 4px; font: inherit; font-weight: 600; cursor: pointer; } button:disabled { opacity: .6; cursor: default; }
   a { color: #f0b27a; font-size: 13px; } :focus-visible { outline: 2px solid #f0b27a; outline-offset: 1px; } #err { min-height: 21px; margin: 12px 0 0; color: #f1686a; }
 </style></head><body>
-<form id="f" hidden><h1>관리자</h1><p>비밀번호를 넣어야 볼 수 있습니다.</p>
+<form id="f" hidden><h1>관리자</h1><p>아이디와 비밀번호를 넣어야 볼 수 있습니다.</p>
+  <label for="u">아이디</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
   <label for="p">비밀번호</label><input id="p" type="password" autocomplete="current-password" required>
   <label class="keep"><input id="k" type="checkbox">이 기기에서 기억하기</label>
   <button id="b">열기</button><p id="err" role="alert"></p><a href="../">주식 차트로 돌아가기</a></form>
@@ -20,7 +21,7 @@
   var $ = function (i) { return document.getElementById(i); }, NAME = 'tf2stock-admin', box;
   var bytes = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }, text = function (b) { return btoa(String.fromCharCode.apply(0, new Uint8Array(b))); };
   function forget() { sessionStorage.removeItem(NAME); localStorage.removeItem(NAME); }
-  function ask(t) { $('f').hidden = false; $('err').textContent = t || ''; $('b').disabled = false; $('b').textContent = '열기'; $('p').value = ''; $('p').focus(); }
+  function ask(t) { $('f').hidden = false; $('err').textContent = t || ''; $('b').disabled = false; $('b').textContent = '열기'; $('p').value = ''; $($('u').value ? 'p' : 'u').focus(); }
   function load() { return box || (box = fetch('data.json?t=' + Math.floor(Date.now() / 60000)).then(function (r) { if (!r.ok) { throw 0; } return r.json(); }).catch(function () { box = null; throw new Error('자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.'); })); }
   function open(key) {   // 열쇠가 틀리면 decrypt 가 실패한다
     return load().then(function (d) {
@@ -30,11 +31,11 @@
   $('f').onsubmit = function (e) {
     e.preventDefault(); $('b').disabled = true; $('b').textContent = '여는 중…'; $('err').textContent = ''; var key, keep = $('k').checked;
     load().then(function (d) {
-      return crypto.subtle.importKey('raw', new TextEncoder().encode($('p').value.normalize('NFC')), 'PBKDF2', false, ['deriveBits']).then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(d.salt), iterations: d.iter }, k, 256); });
-    }).then(function (b) { key = text(b); return open(key); }).then(function () { forget(); (keep ? localStorage : sessionStorage).setItem(NAME, key); }).catch(function (x) { ask(x.name === 'OperationError' ? '비밀번호가 틀렸습니다.' : x.message); });
+      return crypto.subtle.importKey('raw', new TextEncoder().encode((d.user ? $('u').value.normalize('NFC').trim().toLowerCase() + '\n' : '') + $('p').value.normalize('NFC')), 'PBKDF2', false, ['deriveBits']).then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(d.salt), iterations: d.iter }, k, 256); });
+    }).then(function (b) { key = text(b); return open(key); }).then(function () { forget(); (keep ? localStorage : sessionStorage).setItem(NAME, key); }).catch(function (x) { ask(x.name === 'OperationError' ? '아이디나 비밀번호가 틀렸습니다.' : x.message); });
   };
   if (/[?&]lock(&|$)/.test(location.search)) { forget(); history.replaceState(null, '', './'); }
   var had = sessionStorage.getItem(NAME) || localStorage.getItem(NAME);
-  if (had) { open(had).catch(function (x) { if (x.name === 'OperationError') { forget(); } ask(x.name === 'OperationError' ? '비밀번호가 바뀌었습니다. 새 비밀번호를 넣어 주세요.' : x.message); }); } else { ask(); }
+  if (had) { open(had).catch(function (x) { if (x.name === 'OperationError') { forget(); } ask(x.name === 'OperationError' ? '비밀번호가 바뀌었습니다. 새로 넣어 주세요.' : x.message); }); } else { ask(); }
 })();
 </script></body></html>
